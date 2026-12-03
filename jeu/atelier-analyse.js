@@ -23,17 +23,19 @@ function listen(samples) {
   for(let center=0;center<samples.length;center+=HOP) {
     spectrum(samples,center-N/2,re,im);
     const flux=[0,0,0], energy=[0,0,0];
-    let pitch=0, best=0;
+    let pitch=0, best=0, attackPitch=0, strongestRise=0;
     for(let k=2;k<200;k++) {
       const v=Math.log1p(3*Math.hypot(re[k],im[k])), band=k<10?0:k<68?1:2;
-      flux[band]+=Math.max(0,v-prev[k]); energy[band]+=v; prev[k]=v;
+      const rise=Math.max(0,v-prev[k]);
+      if(k>=10 && k<120 && rise>strongestRise) { strongestRise=rise; attackPitch=k; }
+      flux[band]+=rise; energy[band]+=v; prev[k]=v;
       if(k>=8 && k<68 && v>best) { best=v; pitch=k; }
     }
     const strength=flux.map((v,i)=>{
       floor[i]=.985*floor[i]+.015*v;
       return Math.min(12,v/(.65+floor[i]));
     });
-    frames.push({strength,energy,pitch});
+    frames.push({strength,energy,pitch,attackPitch});
   }
   return frames;
 }
@@ -42,7 +44,7 @@ function attacks(frames) {
   for(let i=1;i<frames.length-2;i++) {
     const f=frames[i], v=Math.max(...f.strength);
     if(v<1 || v<Math.max(...frames[i-1].strength) || v<=Math.max(...frames[i+1].strength)) continue;
-    const event={i,t:i*HOP/RATE, strength:f.strength,pitch:frames[i+2].pitch,peak:v};
+    const event={i,t:i*HOP/RATE, strength:f.strength,pitch:f.attackPitch || frames[i+2].pitch,peak:v};
     const last=out[out.length-1];
     if(last && event.t-last.t<.065) { if(v>last.peak) out[out.length-1]=event; }
     else out.push(event);
@@ -76,7 +78,8 @@ function compose(samples,beat,difficulty) {
     beat=bins.some(v=>v>0)?bins.indexOf(Math.max(...bins))/100:.5;
   }
   const spacing={facile:.37,normal:.20,expert:.135}[difficulty] || .2;
-  const notes=[], memory=new Map();
+  const notes=[];
+  let previousLane=-1, repeats=0;
   for(const group of phrases(events,beat)) {
     const votes=[0,0,0];
     for(const e of group) for(let b=0;b<3;b++) votes[b]+=Math.pow(e.strength[b],1.4);
@@ -90,12 +93,26 @@ function compose(samples,beat,difficulty) {
       if(selected.every(other=>Math.abs(other.t-e.t)>=spacing)) selected.push(e);
     }
     selected.sort((a,b)=>a.t-b.t);
-    const key=voice+":"+selected.map((e,i)=>i?Math.round((e.t-selected[i-1].t)/beat*4):0).join(",");
-    const pitches=selected.map(e=>e.pitch).sort((a,b)=>a-b);
-    const remembered=memory.get(key);
-    const lanes=selected.map((e,i)=> remembered ? remembered[i] : voice===1 ?
-      Math.min(3,Math.floor(4*pitches.indexOf(e.pitch)/pitches.length)) : voice===0?0:2);
-    if(selected.length>=3) memory.set(key,lanes);
+    // Le registre dominant choisit les attaques, pas la ligne de toute la phrase.
+    // Une fenêtre voisine maintient la perspective quand une phrase contient peu de notes.
+    const pitches=[...new Set(group.map(e=>e.pitch).filter(Boolean))].sort((a,b)=>a-b);
+    const lanes=selected.map(e=>{
+      let lane;
+      if(pitches.length>=2 && e.pitch) {
+        lane=Math.round(3*pitches.indexOf(e.pitch)/(pitches.length-1));
+      } else {
+        const [bass,mid,high]=e.strength;
+        lane=bass>=mid && bass>=high ? 0 : high>mid ? 3 : 1;
+      }
+      if(lane===previousLane && repeats>=3) {
+        // Sur un ostinato de hauteur fixe, marquer une réponse selon la couleur de l'attaque.
+        const brighter=e.strength[2]>e.strength[0];
+        lane=lane===0?1:lane===3?2:lane+(brighter?1:-1);
+      }
+      repeats=lane===previousLane?repeats+1:1;
+      previousLane=lane;
+      return lane;
+    });
     for(let j=0;j<selected.length;j++) {
       const e=selected[j], n={t:e.t,l:lanes[j],y:"t"};
       const next=selected[j+1]?.t ?? group[group.length-1].t;
