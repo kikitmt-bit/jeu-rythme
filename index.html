@@ -22,7 +22,7 @@ h2{margin:0;font-size:28px}
 .sous{opacity:.88;font-size:15px;max-width:640px}
 button{font:inherit;font-weight:800;font-size:19px;padding:12px 38px;border-radius:999px;border:2px solid #fff0bf;background:linear-gradient(#ffdc6a,#e3940f);color:#3a1d00;box-shadow:0 4px 0 #8a4a00,0 0 24px rgba(255,200,80,.35);cursor:pointer;touch-action:manipulation}
 button:active{transform:translateY(2px);box-shadow:0 2px 0 #8a4a00}
-button.discret{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.4);box-shadow:none;font-size:15px;padding:8px 20px;font-weight:600}
+button.discret,.lien-atelier{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.4);box-shadow:none;font-size:15px;padding:8px 20px;font-weight:600}
 .ligne{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
 .reglages{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;font-size:14px;align-items:center}
 .choix{display:inline-flex;gap:6px;margin-left:6px}
@@ -59,6 +59,8 @@ td:last-child{text-align:right;font-weight:800}
 .marque.note{background:#2f9e4a;border-color:#fff}
 #accueil:has(#optionsLabo:not(.cache)){justify-content:flex-start;touch-action:pan-y}
 #optionsLabo{flex-wrap:wrap} #optionsLabo label{display:inline-flex;align-items:center;gap:.35em}
+.lien-atelier{border-radius:999px;text-decoration:none;touch-action:manipulation}
+#accueil:has(#optionsLabo:not(.cache)) .lien-atelier{display:none}
 </style>
 </head>
 <body>
@@ -95,7 +97,7 @@ td:last-child{text-align:right;font-weight:800}
     <label><input id="perfs" type="checkbox"> Afficher les performances</label>
     <label>Décalage audio <input id="decalage" type="range" min="-150" max="150" step="5"> <span id="decalageVal">0</span> ms</label>
   </div>
-  <div class="ligne"><button id="jouer">Jouer</button><button id="bplein" class="discret">Plein écran</button><button id="bsecours" class="discret cache">Clé de secours</button></div>
+  <div class="ligne"><button id="jouer">Jouer</button><a class="lien-atelier" href="?test&amp;atelier&amp;niveau=gff">Tester les partitions</a><button id="bplein" class="discret">Plein écran</button><button id="bsecours" class="discret cache">Clé de secours</button></div>
   <div class="sous" id="msgCharge" style="font-size:14px;min-height:1.2em"></div>
   <div class="sous" id="msgPlein" style="font-size:13px;color:#ffd98a"></div>
   <div class="sous" style="font-size:13px;opacity:.65">Son allumé, téléphone en paysage, les pouces en bas de l'écran. Pour jouer comme une appli : menu du navigateur, « Ajouter à l'écran d'accueil » (sur iPhone : Partager, puis « Sur l'écran d'accueil »). Sur PC : espace, D, F, J ou K pour taper et maintenir (deux touches pour les notes doubles), flèches pour glisser.</div>
