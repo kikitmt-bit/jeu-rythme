@@ -14,7 +14,9 @@ function lancer() {
     else {
       events = []; evi = 0;
       source = actx.createBufferSource(); source.buffer = niveau.buffer;
-      source.connect(bus); source.start(t0 + niveau.avance);
+      source.connect(bus);
+      if (niveau.labo) source.start(t0 + niveau.avance, niveau.offset, niveau.extrait);
+      else source.start(t0 + niveau.avance);
     }
   } else { autoStart = performance.now(); oublierHorloge(); }
   etat = 'jeu'; afficher(null);
@@ -180,20 +182,21 @@ function afficherRecord(res) {
 function terminer(gagne) {
   etat = 'fin';
   if (bus) bus.gain.setTargetAtTime(0, actx.currentTime, gagne ? .6 : .05);
-  setTimeout(arreterSource, 3000);
+  const sourceFinie = source;
+  setTimeout(() => { if (source === sourceFinie) arreterSource(); }, 3000);
   const acc = points / total;
   const rang = !gagne ? 'D' : acc >= .95 ? 'S' : acc >= .85 ? 'A' : acc >= .7 ? 'B' : acc >= .5 ? 'C' : 'D';
   $('finTitre').textContent = gagne ? (comptes.MISS === 0 ? 'Full combo !' : 'Bravo !') : 'Raté…';
   $('rang').textContent = rang; $('rScore').textContent = espaces(score);
   $('rCrit').textContent = comptes.CRITICAL; $('rGreat').textContent = comptes.GREAT; $('rGood').textContent = comptes.GOOD; $('rMiss').textContent = comptes.MISS; $('rCombo').textContent = comboMax; $('rCoffres').textContent = `${coffres} / ${coffresMax}`; $('ligneCoffres').classList.toggle('cache', !coffresMax);
   // record : seulement une partie terminée et jouée pour de vrai (pas ?auto, qui sert aux tests)
-  if (gagne && !robot && modeJoue() !== 'ancienne') { afficherRecord(enregistrerRecord(niveau.id, {score, rang, combo: comboMax, full: comptes.MISS === 0})); majRecords(); }
+  if (gagne && !niveau.labo && !robot && modeJoue() !== 'ancienne') { afficherRecord(enregistrerRecord(niveau.id, {score, rang, combo: comboMax, full: comptes.MISS === 0})); majRecords(); }
   else $('recordFin').classList.add('cache');
   setTimeout(() => afficher('fin'), gagne ? 600 : 300);
 }
 $('menu').onclick = () => { etat = 'menu'; afficher('accueil'); };
 $('bpause').onclick = mettrePause; $('reprendre').onclick = reprendre;
-$('quitter').onclick = () => { if (bus) bus.gain.setTargetAtTime(0, actx.currentTime, .05); actx.resume(); setTimeout(arreterSource, 200); etat = 'menu'; afficher('accueil'); };
+$('quitter').onclick = () => { if (bus) bus.gain.setTargetAtTime(0, actx.currentTime, .05); actx.resume(); const ancienneSource = source; setTimeout(() => { if (source === ancienneSource) arreterSource(); }, 200); etat = 'menu'; afficher('accueil'); };
 $('bplein').onclick = pleinEcran;
 ecouter('fin', terminer);
 
@@ -324,8 +327,18 @@ async function jouer() {
   if (!AUTO) initAudio();   // le son doit être réveillé pendant le toucher
   if (!AUTO && actx.state !== 'running') actx.resume();
   $('jouer').disabled = true;
-  try { if (await preparer(niveau)) lancer(); }
-  catch (e) { $('msgCharge').textContent = "Impossible de charger ce morceau. Vérifie ta connexion et réessaie."; }
+  try {
+    if (laboActif && !AUTO) {
+      const original = niveau.original || niveau;
+      if (!$('mp3Labo').files.length && !(await preparer(original))) return;
+      $('msgCharge').textContent = 'Préparation du passage…';
+      const essai = await essaiLabo(original);
+      niveau = {...essai, original};
+      $('msgCharge').textContent = '';
+      lancer();
+    } else if (await preparer(niveau)) lancer();
+  }
+  catch (e) { $('msgCharge').textContent = laboActif ? e.message : "Impossible de charger ce morceau. Vérifie ta connexion et réessaie."; }
   finally { $('jouer').disabled = false; }
 }
 $('jouer').onclick = jouer; $('rejouer').onclick = jouer;

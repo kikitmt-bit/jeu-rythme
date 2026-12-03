@@ -22,8 +22,8 @@ if (TEST) {
   function marquer(quoi, bouton) {
     if (etat !== 'jeu') return;
     // instant dans le morceau (pour un morceau en ligne : dans le MP3, comme les notes de la partition)
-    const t = Math.round((tempsCourant - (niveau.mp3 ? niveau.avance : 0)) * 100) / 100;
-    marques.push({morceau: niveau.id, dif: modeJoue(), t, quoi});
+    const t = Math.round(((niveau.offset || 0) + tempsCourant - (niveau.mp3 ? niveau.avance : 0)) * 100) / 100;
+    marques.push({morceau: niveau.id, dif: niveau.dif || modeJoue(), t, quoi, ...(niveau.labo ? {version:niveau.variant, titre:niveau.nom} : {})});
     garder();
     const texte = bouton.textContent;
     bouton.textContent = `✓ noté à ${minSec(Math.max(0, t))}`; bouton.classList.add('note');
@@ -49,6 +49,7 @@ if (TEST) {
   // visibles seulement pendant la partie
   const afficherJeu = afficher;
   afficher = function (id) {
+    if (id === 'accueil' && niveau.original) niveau = niveau.original;
     afficherJeu(id);
     for (const e of ['mDur', 'mMus']) $(e).classList.toggle('cache', id !== null);
     if (id === 'accueil') majMarques();

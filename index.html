@@ -57,6 +57,8 @@ td:last-child{text-align:right;font-weight:800}
 .marque{position:fixed;top:4px;height:40px;z-index:5;padding:0 6px;border-radius:10px;font-size:12px;font-weight:700;line-height:1.15;background:rgba(10,6,16,.6);color:#fff;border:1px solid rgba(255,255,255,.55);box-shadow:none;overflow:hidden}
 .marque:active{transform:none;box-shadow:none}
 .marque.note{background:#2f9e4a;border-color:#fff}
+#accueil:has(#optionsLabo:not(.cache)){justify-content:flex-start;touch-action:pan-y}
+#optionsLabo{flex-wrap:wrap} #optionsLabo label{display:inline-flex;align-items:center;gap:.35em}
 </style>
 </head>
 <body>
@@ -73,6 +75,14 @@ td:last-child{text-align:right;font-weight:800}
     <button class="niv" data-n="foret">Forêt d'émeraude<small>musique intégrée · plus facile</small><small class="rec"></small></button>
   </div>
   <div class="reglages"><div>Difficulté<span class="choix" id="difficulte"><button data-d="facile">Facile</button><button data-d="normal">Normal</button><button data-d="expert">Expert</button><button data-d="ancienne" class="cache">Ancienne</button></span></div><span id="aideDif" style="opacity:.7;font-size:12px"></span></div>
+  <div class="reglages cache" id="optionsLabo">
+    <b>Atelier de partitions</b>
+    <label>Partition <select id="versionLabo"><option value="b">B · Par phrases</option><option value="a">A · Actuelle</option></select></label>
+    <label>Départ (s) <input type="number" id="departLabo" value="0" min="0" step="1" style="width:5em"></label>
+    <label>Durée <select id="longueurLabo"><option value="12">12 secondes</option><option value="30">30 secondes</option><option value="0">Jusqu’à la fin</option></select></label>
+    <label>Essayer mon audio <input type="file" id="mp3Labo" accept="audio/*,.mp3" style="max-width:15em"></label>
+    <button id="catalogueLabo" class="discret">Utiliser le morceau du catalogue</button>
+  </div>
   <div class="reglages cache" id="zoneTest"><b style="color:#ffd98a">Page de test</b><label><input id="regarder" type="checkbox"> Regarder (le jeu joue tout seul)</label><span id="nbMarques"></span><button id="copierMarques" class="discret">Copier les marques</button><button id="effacerMarques" class="discret">Effacer</button></div>
   <div class="sous">Joue n'importe où sur l'écran, avec un doigt ou les deux pouces. Les notes reliées par une barre bleue se tapent ensemble, un doigt sur chacune.</div>
   <div class="legende">
@@ -135,8 +145,9 @@ td:last-child{text-align:right;font-weight:800}
 <script src="jeu/dessin.js?v=1"></script>
 <script src="jeu/hud.js?v=2"></script>
 <script src="jeu/equipe.js?v=1"></script>
-<script src="jeu/menu.js?v=2"></script>
-<script src="jeu/essai.js?v=1"></script>
+<script src="jeu/menu.js?v=3"></script>
+<script src="jeu/atelier.js?v=1"></script>
+<script src="jeu/essai.js?v=2"></script>
 <script src="jeu/boucle.js?v=2"></script>
 </body>
 </html>
