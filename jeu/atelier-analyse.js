@@ -65,6 +65,62 @@ function phrases(events,beat) {
   if(group.length) groups.push(group);
   return groups;
 }
+// Repérer les arpèges récurrents : quatre attaques régulièrement espacées,
+// un accent initial, puis une descente. Exiger des cellules voisines avant de les arranger.
+function arrangerArpeges(events, beat, difficulty, base) {
+  const cells=[];
+  let cursor=0;
+  for(let i=0;i<events.length;i++) {
+    const first=events[i];
+    if(first.t<cursor || first.peak<3) continue;
+    const cell=[first];
+    let pos=i+1;
+    for(let k=1;k<4;k++) {
+      const target=first.t+k*beat/2, tolerance=Math.min(.055,beat*.13);
+      while(pos<events.length && events[pos].t<target-tolerance) pos++;
+      let best;
+      while(pos<events.length && events[pos].t<=target+tolerance) {
+        if(!best || events[pos].peak>best.peak) best=events[pos];
+        pos++;
+      }
+      if(!best) break;
+      cell.push(best);
+    }
+    if(cell.length!==4 || cell.slice(1).some(e=>e.peak<1.5) ||
+      first.peak<1.18*Math.max(...cell.slice(1).map(e=>e.peak)) ||
+      first.pitch<cell[1].pitch*1.08 || cell[1].pitch<cell[3].pitch*1.12) continue;
+    cells.push(cell);
+    cursor=cell[3].t+.06;
+  }
+  const spans=[];
+  let run=[];
+  function finish() {
+    if(run.length>=3) spans.push(run);
+    run=[];
+  }
+  for(const cell of cells) {
+    if(run.length && Math.abs(cell[0].t-run.at(-1)[0].t-2*beat)>.09) finish();
+    run.push(cell);
+  }
+  finish();
+  let notes=base;
+  for(const span of spans) {
+    const mapped=[];
+    for(let i=0;i<span.length;i++) {
+      const cell=span[i], prev=span[i-1];
+      const deep=prev && cell[3].pitch<.80*prev[3].pitch;
+      const cascade=difficulty==="expert" || (difficulty==="normal" && deep);
+      const slots=cascade?[0,1,2,3]:difficulty==="facile"?[0]:[0,2];
+      for(const k of slots) mapped.push({y:"t",t:cell[k].t,l:cascade?3-k:k===0?3:2});
+    }
+    const first=mapped[0].t,last=mapped.at(-1).t;
+    const gap=difficulty==="facile"?.36:difficulty==="expert"?.12:.17;
+    notes=notes.filter(n=>(n.e ?? n.t)<=first-gap ||
+      (n.t>=span.at(-1)[3].t+.06 && n.t>=last+gap)).concat(mapped);
+  }
+  return notes.sort((a,b)=>a.t-b.t);
+}
+
 function compose(samples,beat,difficulty) {
   const frames=listen(samples), events=attacks(frames);
   if (!beat) {
@@ -138,7 +194,7 @@ function compose(samples,beat,difficulty) {
       notes.push(n);
     }
   }
-  return notes;
+  return arrangerArpeges(events,beat,difficulty,notes);
 }
 self.onmessage=({data})=>{
   try { self.postMessage({notes:compose(data.samples,data.beat,data.difficulty)}); }

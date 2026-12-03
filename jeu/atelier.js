@@ -20,7 +20,7 @@ async function partitionLabo(nv,dif) {
   const cache=partitionsLabo.get(nv.buffer);
   if(cache.has(dif)) return cache.get(dif);
   const samples=monoLabo(nv.buffer);
-  const worker=new Worker("jeu/atelier-analyse.js?v=2");
+  const worker=new Worker("jeu/atelier-analyse.js?v=3");
   try {
     const notes=await new Promise((resolve,reject)=>{
       worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.notes);
