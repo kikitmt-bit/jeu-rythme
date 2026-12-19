@@ -1,0 +1,30 @@
+@font-face{font-family:Rond;src:url(../polices/m-plus-rounded-1c-800.woff2)}
+#accueil.studio{background:radial-gradient(ellipse at 50% 10%,#282652,transparent 70%),#0a0d20;padding:0;justify-content:safe center;touch-action:pan-y}
+.studio>:not(#vif){display:none!important}
+#vif{width:min(92vw,202vh,1000px);font:clamp(12px,3.8vh,19px) Rond,system-ui;color:#faf8ff;display:grid;gap:clamp(7px,2.7vh,24px);padding:3vh 0}
+#vif header,#vif footer,#vif small{display:flex;align-items:center;justify-content:space-between;gap:.45em}
+#vif h2{font:inherit;font-size:1.55em;letter-spacing:-.04em}
+#vif button,#vif footer label,#vif a{font:inherit;font-size:.88em;color:inherit;box-shadow:none;background:#ffffff0b;border:1px solid #ffffff30;border-radius:12px;padding:.55em 1em;text-decoration:none;cursor:pointer}
+#vif button:focus-visible,#vif button:hover{border-color:#ffe48b}
+#vif button:disabled{opacity:.55}
+#vif nav{display:flex;background:#090e23;border-radius:15px;padding:4px;justify-self:center;width:min(460px,68%);gap:4px}
+#vif nav button{flex:1;background:none;border:0;color:#a8b2d4}
+#vif nav [aria-pressed=true]{background:#ffde81;color:#271c23}
+#vif section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em}
+#vif section button{--ciel:#145577;--aube:#51efe1;position:relative;text-align:left;background:#10142d;border-radius:1.2em;padding:0;overflow:hidden;font-size:1em}
+#vif section button:nth-child(2){--ciel:#671c46;--aube:#ff8355}
+#vif section button:nth-child(3){--ciel:#403382;--aube:#f6aedf}
+#vif svg{display:block;width:100%;height:min(25vh,14vw,176px)}
+#vif .num{position:absolute;top:.7em;left:.8em;font-size:.8em;background:#0a102c99;padding:.17em .6em;border-radius:20px}
+#vif b{display:block;font-size:clamp(13px,2.15vw,23px);padding:.25em .8em;letter-spacing:-.035em;white-space:nowrap}
+#vif small{color:#c4cbe9;padding:0 1.05em .8em;font-size:.84em}
+#vif small span{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:#ffde81;color:#16152a}
+#vif output{font:500 .92em system-ui;color:#c5cdee;overflow-wrap:anywhere;max-width:51%}
+#vif footer label{white-space:nowrap}
+#vif input{accent-color:#ffde81;vertical-align:middle}
+#regV{background:#171c39;color:white;border:1px solid #ffffff44;border-radius:20px;width:min(80vw,560px);font-size:14px;touch-action:pan-y}
+#regV::backdrop{background:#07091bcc}
+#regV .reglages{margin:1em auto;gap:1em}
+#regV #vitesse .actif{background:#ffde81;color:#10142d}
+#regV p{font:14px system-ui}
+@media(max-height:350px){#vif{gap:5px;padding:1vh 0}#vif svg{height:21vh}#vif small{padding-bottom:.4em}}

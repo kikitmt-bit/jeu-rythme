@@ -360,7 +360,7 @@ async function demarrer() {
   const m = location.search.match(/niveau=([\w-]+)/);
   if (m) choisirNiveau(m[1]);
   if (AUTO) return jouer();
-  if (catalogue && catalogue.niveaux.length && !cle) demanderMdp(); else afficher('accueil');
+  if (!vif && catalogue && catalogue.niveaux.length && !cle) demanderMdp(); else afficher('accueil');
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) mettrePause(); });
 
