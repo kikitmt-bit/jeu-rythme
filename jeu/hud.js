@@ -3,8 +3,7 @@
    HUD façon Final Bar Line (captures de Kiki, 13/11) :
    en haut à gauche le titre (jaquette, logo de difficulté, nom du morceau, jeu et nombre de notes),
    en haut au centre la chaîne (« 196 CHAIN »), en haut à droite le score, en bas la barre TIME,
-   en bas à droite le panneau du capitaine (sa tête dans un rond, PV, jauge du coup spécial, coffres),
-   et le coup spécial (gros plan du capitaine dans un triangle + nom du coup).
+   en bas à droite le panneau du capitaine (sa tête dans un rond, PV, jauge des compétences, coffres).
    Tout ce qui ne bouge pas est pré-dessiné ; chaque image ne peint que des images toutes prêtes.
    ============================================================ */
 const DIFFICULTES = [['Facile', '#5ad66c'], ['Normal', '#4aa8ff'], ['Difficile', '#ff9b22'], ['Expert', '#ff4a5a']];
@@ -105,10 +104,10 @@ function preparerTemps() {
   TEMPS = c;
 }
 
-/* Capitaine (premier perso de l'équipe) : sa tête dans un rond et son gros plan pour le coup spécial.
+/* Capitaine (premier perso de l'équipe) : sa tête dans un rond.
    TETE = où est la tête dans le repère des poupées (unités : pieds en 0, ~100 de haut). */
 const TETE = {x: -1, y: -71, l: 60};
-let PORTRAIT = null, GROS_PLAN = null, capH = 0;
+let PORTRAIT = null, capH = 0;
 function preparerCapitaine(force) {
   if (!window.Poupee || !Poupee.fiches[EQUIPE[0]] || (!force && capH === H)) return;
   capH = H;
@@ -122,13 +121,6 @@ function preparerCapitaine(force) {
   Poupee.dessine(px, Poupee.fabrique(id, {echelle: k * dpr}), r - TETE.x * k, r * 1.08 - TETE.y * k, pose, {taille: k * 100});
   Object.assign(p, {r});
   PORTRAIT = p;
-  // gros plan : la tête en très grand, découpée plus tard par le triangle
-  if (!COUP_SPECIAL) { preparerPanneau(); return; }
-  const L = H * .64, Hc = H * .39, k2 = H * .28 / TETE.l;
-  const [q, qx] = toile(Math.ceil(L * dpr), Math.ceil(Hc * dpr)); qx.scale(dpr, dpr);
-  Poupee.dessine(qx, Poupee.fabrique(id, {echelle: k2 * dpr}), L * .52 - TETE.x * k2, H * .21 - TETE.y * k2, pose, {taille: k2 * 100});
-  Object.assign(q, {l: L, h: Hc});
-  GROS_PLAN = q;
   preparerPanneau();
 }
 
@@ -150,7 +142,7 @@ function preparerPanneau() {
   const bx0 = X(.36 * u), bx1 = X(.125 * u), by = Y(.064 * u), bh = u * .022;
   x.fillStyle = '#14242a'; rr(x, bx0 - 1.5, by - 1.5, bx1 - bx0 + 3, bh + 3, bh / 2 + 1.5); x.fill();
   x.fillStyle = '#33464c'; rr(x, bx0, by, bx1 - bx0, bh, bh / 2); x.fill();
-  // rail de la jauge du coup spécial (bout biseauté)
+  // rail de la jauge des compétences (bout biseauté)
   const jx0 = X(.305 * u), jx1 = X(.22 * u), jy = Y(.1 * u), jh = u * .014;
   const rail = (a, b) => { x.beginPath(); x.moveTo(a, jy); x.lineTo(b + jh * .6, jy); x.lineTo(b, jy + jh); x.lineTo(a, jy + jh); x.closePath(); };
   x.fillStyle = 'rgba(255,255,255,.75)'; rail(jx0 - 1.5, jx1 + 1.5); x.lineWidth = 3; x.strokeStyle = 'rgba(230,230,230,.8)'; x.stroke();
@@ -189,26 +181,8 @@ function preparerPanneau() {
     cristal: [ox + X(.345 * u), oy + Y(.112 * u), cr]};
 }
 
-/* Nom du coup spécial : bandeau bleu à bord blanc */
-let NOM_COUP = null;
-function preparerNomCoup() {
-  const f = window.Poupee && Poupee.fiches[EQUIPE[0]], nom = (f && f.coup) || 'Coup spécial';
-  const l = H * .33, h = H * .05, m = 6;
-  const [c, x] = toile(Math.ceil((l + m * 2) * DPR), Math.ceil((h + m * 2) * DPR)); x.scale(DPR, DPR);
-  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 6 * DPR;
-  x.fillStyle = '#d8dde6'; rr(x, m, m, l, h, h * .16); x.fill(); x.shadowColor = 'transparent';
-  let gr = x.createLinearGradient(0, m, 0, m + h); gr.addColorStop(0, '#3f77ec'); gr.addColorStop(.5, '#2154d2'); gr.addColorStop(1, '#173ea8');
-  x.fillStyle = gr; rr(x, m + 3, m + 3, l - 6, h - 6, h * .12); x.fill();
-  x.fillStyle = 'rgba(255,255,255,.12)'; rr(x, m + 3, m + 3, l - 6, (h - 6) * .45, h * .12); x.fill();
-  x.font = `500 ${h * .46}px ${POLICE_SANS}`; x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(nom, m + l / 2, m + h * .53);
-  Object.assign(c, {l: l + m * 2, h: h + m * 2, m});
-  NOM_COUP = c;
-}
-
 function preparerHud() {
   preparerSprites(); preparerTextes(); preparerBandeau(); preparerTemps(); preparerCapitaine(); preparerPanneau();
-  if (COUP_SPECIAL) preparerNomCoup();
 }
 /* Le décor est peint une seule fois, avec les pistes et tout ce qui ne bouge pas dans le HUD :
    chaque image n'a plus qu'à recopier ce fond. */
@@ -219,44 +193,6 @@ function peindreFond() {
   if (BANDEAU) d.drawImage(BANDEAU, 0, 0, BANDEAU.l, BANDEAU.h);
   if (TEMPS) d.drawImage(TEMPS, 0, H - TEMPS.h, W, TEMPS.h);
   if (PANNEAU) d.drawImage(PANNEAU.img, PANNEAU.x, PANNEAU.y, PANNEAU.l, PANNEAU.h);
-}
-
-/* Le coup spécial : le triangle avec le gros plan du capitaine glisse depuis la droite, le nom du coup s'affiche */
-const DUREE_COUP = 2;
-function coinCoup() { return [[W - H * .635, H - H * .26], [W + 2, H - H * .55], [W + 2, H - H * .165]]; }
-function dessinerCoup(dt) {
-  if (!coup) return;
-  coup.age += dt;
-  const a = coup.age;
-  if (a > DUREE_COUP) { coup = null; return; }
-  const dx = (1 - doux(a / .22)) * H * .8 + doux((a - DUREE_COUP + .28) / .28) * H * .8;
-  const [T, A, B] = coinCoup().map(([x, y]) => [x + dx, y]);
-  const forme = () => { g.beginPath(); g.moveTo(T[0], T[1]); g.lineTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.closePath(); };
-  g.save();
-  forme();
-  let gr = g.createLinearGradient(T[0], 0, W, 0); gr.addColorStop(0, '#0c2a7a'); gr.addColorStop(.5, '#1d52c8'); gr.addColorStop(1, '#2d6be4');
-  g.fillStyle = gr; g.fill();
-  g.clip();
-  // petits triangles blancs qui défilent
-  g.strokeStyle = 'rgba(190,225,255,.55)'; g.lineWidth = 2;
-  const pas = H * .09, dec = (a * H * .5) % pas;
-  for (let i = -1; i < 9; i++) for (let j = 0; j < 5; j++) {
-    const cx = T[0] + i * pas + dec + (j % 2) * pas * .5, cy = A[1] + (j + .5) * (B[1] - A[1]) / 5, s = H * .014;
-    g.beginPath(); g.moveTo(cx + s, cy); g.lineTo(cx - s * .6, cy - s * .9); g.lineTo(cx - s * .6, cy + s * .9); g.closePath(); g.stroke();
-  }
-  if (GROS_PLAN) g.drawImage(GROS_PLAN, W - GROS_PLAN.l + dx * 1.15, A[1] + H * .005, GROS_PLAN.l, GROS_PLAN.h);
-  g.restore();
-  // bord blanc épais, filet sombre à l'intérieur
-  g.lineJoin = 'miter';
-  forme(); g.strokeStyle = '#ffffff'; g.lineWidth = H * .016; g.stroke();
-  forme(); g.strokeStyle = '#0d1d4a'; g.lineWidth = H * .004; g.stroke();
-}
-function dessinerNomCoup() {
-  if (!coup || !NOM_COUP) return;
-  const a = coup.age, al = Math.min(1, a / .15) * Math.min(1, (DUREE_COUP - a) / .25);
-  g.globalAlpha = Math.max(0, al);
-  g.drawImage(NOM_COUP, W - H * .022 - NOM_COUP.l + NOM_COUP.m, H - H * .215 - NOM_COUP.m, NOM_COUP.l, NOM_COUP.h);
-  g.globalAlpha = 1;
 }
 
 let scoreAffiche = 0, comboAge = 9, coffrePop = 0;
@@ -293,7 +229,7 @@ function hud(st, dt) {
       g.drawImage(img, 0, 0, img.width * w / (jl + jh), img.height, jx, jy, w, jh);
     }
     const [cx, cy, cr] = P.cristal;
-    if (ratio > .85 || coup) {
+    if (ratio > .85) {
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = .5 + .3 * Math.sin(performance.now() / 90);
       g.drawImage(SPR.lueurBleu, cx - cr * 2, cy - cr * 2, cr * 4, cr * 4);
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -301,7 +237,6 @@ function hud(st, dt) {
     coffrePop = Math.max(0, coffrePop - dt * 4);
     ecrireNombre(CHIF.petit, String(coffres), P.nombre[0], P.nombre[1], 1 + coffrePop * .45, 0);
   }
-  dessinerNomCoup();
 }
 // ce que le moteur annonce : nouvelle partie (HUD remis à zéro, bandeau du morceau), note réussie (la chaîne saute)
 ecouter('partie', () => { coffrePop = 0; scoreAffiche = 0; comboAge = 9; preparerBandeau(); peindreFond(); });

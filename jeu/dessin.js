@@ -252,6 +252,7 @@ function preparerSprites() {
     c.getContext('2d').drawImage(n, 0, 0, c.width, c.height);
     SPR.cercle[s] = c; SPR.anneau[s] = anneauSprite(TEINTES[s][0], px * 1.8 / 128);
   }
+  SPR.cibles = [0, 1, 2, 3].map(() => SPR.cible);   // au départ d'une partie, chacune reçoit la petite tête de son héros (jeu/combat.js)
   SPR.losange = losange(Math.max(4, H * .009) * 1.9 * DPR / 32);
   SPR.tri = TRI_COULEURS.map(c => triangle(c, px * .8 / 48));
   SPR.points = TRI_COULEURS.map(c => lueur(c, Math.max(.12, px * .5 / 128)));
@@ -367,10 +368,51 @@ function chargerDecor(id) {
   }).then(im => (DECOR_IMG[id].img = im, im));
   return DECOR_IMG[id];
 }
+/* La grande plaine au crépuscule (22/12) : sombre et peu contrastée derrière les notes, comme les décors du vrai jeu,
+   le sol un peu éclairé là où l'on se bat. Peinte une seule fois. */
+function decorPlaine(d) {
+  const degrade = (y0, y1, etapes) => { const q = d.createLinearGradient(0, y0, 0, y1); etapes.forEach(([k, c]) => q.addColorStop(k, c)); return q; };
+  const halo = (x, y, r, etapes) => { const q = d.createRadialGradient(x, y, 0, x, y, r); etapes.forEach(([k, c]) => q.addColorStop(k, c)); d.fillStyle = q; d.fillRect(0, 0, W, H); };
+  const hz = H * .5, sx = W * .34;   // l'horizon, le soleil
+  d.fillStyle = degrade(0, hz, [[0, '#1c2c55'], [.4, '#3d4f7c'], [.72, '#86708c'], [.9, '#c88f7c'], [1, '#e2ab7e']]); d.fillRect(0, 0, W, H);
+  halo(sx, hz * .97, H * .75, [[0, 'rgba(255,226,160,.85)'], [.1, 'rgba(255,206,140,.5)'], [.45, 'rgba(255,170,120,.16)'], [1, 'rgba(255,150,120,0)']]);
+  // nuages en longues bandes, éclairés par-dessous
+  const r = hasard(21);
+  for (let i = 0; i < 16; i++) {
+    const cx = r() * W * 1.1 - W * .05, cy = H * (.07 + r() * .33), l = H * (.16 + r() * .34), e = H * (.008 + r() * .016);
+    for (let j = 0; j < 7; j++) { const x = cx + (r() - .5) * l * 1.3, y = cy + (r() - .5) * e * 1.6, a = l * (.2 + r() * .3); d.fillStyle = 'rgba(255,196,158,.10)'; d.beginPath(); d.ellipse(x, y + e * .5, a, e, 0, 0, 7); d.fill(); d.fillStyle = 'rgba(70,72,116,.16)'; d.beginPath(); d.ellipse(x, y, a, e, 0, 0, 7); d.fill(); }
+  }
+  // montagnes et collines, de plus en plus proches
+  const ligne = (base, haut, graine, fr, pointu) => { const q = hasard(graine), p = [q() * 6, q() * 6, q() * 6, q() * 6]; return px => { const u = px / H * fr, v = Math.sin(u + p[0]) * .5 + Math.sin(u * 2.3 + p[1]) * .3 + Math.sin(u * 5.1 + p[2]) * .13 + (pointu ? Math.abs(Math.sin(u * 3.1 + p[3])) * .5 - .2 : 0); return base * H - haut * H * v; }; };
+  const relief = (f, c1, c2, prof) => { d.fillStyle = degrade(H * .3, H * (.3 + prof), [[0, c1], [1, c2]]); d.beginPath(); d.moveTo(0, H); for (let x = 0; x <= W + 4; x += 4) d.lineTo(x, f(x)); d.lineTo(W, H); d.fill(); };
+  relief(ligne(.43, .075, 4, 1.9, true), '#6a6488', '#a98590', .24);
+  relief(ligne(.465, .04, 12, 2.6, true), '#5a5c78', '#857484', .24);
+  // un château au loin, dans la brume
+  const cx = W * .56, cy = ligne(.485, .022, 31, 2)(W * .56) + H * .012, u = H * .012;
+  d.fillStyle = '#5d5a76';
+  for (const [x, l, h, toit] of [[-4.4, 1.5, 4.6, 2], [-2.7, 3, 3.4, 0], [-.9, 1.9, 7.6, 3.2], [1.2, 2.6, 4, 0], [3.4, 1.4, 5.4, 2.2]]) { d.fillRect(cx + x * u, cy - h * u, l * u, h * u + u * 3); if (toit) { d.beginPath(); d.moveTo(cx + (x - .35) * u, cy - h * u); d.lineTo(cx + (x + l / 2) * u, cy - (h + toit) * u); d.lineTo(cx + (x + l + .35) * u, cy - h * u); d.fill(); } }
+  relief(ligne(.485, .022, 31, 2), '#4d5f66', '#5d6f62', .26);
+  halo(sx, hz, H * .5, [[0, 'rgba(255,214,150,.3)'], [.5, 'rgba(255,190,140,.1)'], [1, 'rgba(255,190,140,0)']]);
+  // bosquets : des boules sombres, une lueur du côté du soleil
+  const arbre = (x, y, s, fonce, clair, q) => { for (let j = 0; j < 7; j++) { const a = x + (q() - .5) * s * 1.1, b = y - s * (.25 + q() * .6), t = s * (.26 + q() * .16), v = sx > x ? 1 : -1; d.fillStyle = clair; d.beginPath(); d.arc(a + v * t * .12, b - t * .1, t, 0, 7); d.fill(); d.fillStyle = fonce; d.beginPath(); d.arc(a - v * t * .06, b + t * .08, t * .97, 0, 7); d.fill(); } };
+  const pres = ligne(.525, .018, 8, 2.4); { const q = hasard(17); for (let i = 0; i < 20; i++) { const x = q() * W; if (Math.abs(x - sx) > H * .14) arbre(x, pres(x) + H * .012, H * (.035 + q() * .035), '#37524f', '#5f7462', q); } }
+  relief(pres, '#3f5a4e', '#34543f', .32);
+  // le sol, avec le chemin qui file vers l'horizon
+  const sol = ligne(.565, .008, 6, 2); relief(sol, '#5c7a48', '#274a30', .7);
+  d.fillStyle = degrade(H * .55, H, [[0, 'rgba(206,176,126,.55)'], [1, 'rgba(150,120,84,.38)']]);
+  d.beginPath(); d.moveTo(W * .4, sol(W * .4)); d.bezierCurveTo(W * .43, H * .63, W * .2, H * .72, W * .08, H * 1.02); d.lineTo(W * .62, H * 1.02); d.bezierCurveTo(W * .5, H * .76, W * .46, H * .64, W * .408, sol(W * .408)); d.fill();
+  // la lumière rasante sur le terrain du combat, puis les touffes d'herbe
+  d.save(); d.translate(W * .42, H * .83); d.scale(1, .24); { const q = d.createRadialGradient(0, 0, 0, 0, 0, W * .46); q.addColorStop(0, 'rgba(255,222,150,.36)'); q.addColorStop(1, 'rgba(255,222,150,0)'); d.fillStyle = q; d.fillRect(-W, -W, W * 2, W * 2); } d.restore();
+  { const q = hasard(44); for (let i = 0; i < 230; i++) { const k = Math.pow(q(), .8), y = H * (.585 + .42 * k), x = q() * W, t = H * (.006 + .02 * k); d.fillStyle = q() < .4 ? `rgba(168,186,104,${.16 + .2 * q()})` : `rgba(18,42,30,${.2 + .22 * q()})`; for (let j = -1; j < 2; j++) { d.beginPath(); d.moveTo(x + j * t * .3 - t * .12, y); d.quadraticCurveTo(x + j * t * .4, y - t * .7, x + j * t * .75, y - t * (1.1 - Math.abs(j) * .25)); d.quadraticCurveTo(x + j * t * .5, y - t * .4, x + j * t * .3 + t * .12, y); d.fill(); } } }
+  // les bords et le haut dans l'ombre : les notes et les cibles ressortent
+  d.fillStyle = degrade(0, H, [[0, 'rgba(12,14,40,.3)'], [.3, 'rgba(12,14,40,.24)'], [.6, 'rgba(12,16,34,.12)'], [1, 'rgba(8,14,20,.22)']]); d.fillRect(0, 0, W, H);
+  const v = d.createRadialGradient(W * .46, H * .62, H * .5, W * .46, H * .62, Math.max(W, H) * .78); v.addColorStop(0, 'rgba(8,8,28,0)'); v.addColorStop(1, 'rgba(8,8,28,.5)'); d.fillStyle = v; d.fillRect(0, 0, W, H);
+}
 function decor() {
   const [c, x] = [document.createElement('canvas'), null];
   c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
-  const d = c.getContext('2d'); d.scale(DPR, DPR);
+  const d = c.getContext('2d', {alpha: false});   // opaque : recopié plus vite à chaque image
+  d.scale(DPR, DPR);
   const im = niveau && DECOR_IMG[niveau.id] && DECOR_IMG[niveau.id].img;
   fondDe = im ? niveau.id : null;
   if (im) {
@@ -383,6 +425,7 @@ function decor() {
     d.fillStyle = gr; d.fillRect(0, 0, W, H);
     return c;
   }
+  if (niveau && niveau.decor === 'plaine') { decorPlaine(d); return c; }
   const rnd = hasard(7);
   let gr = d.createLinearGradient(0, 0, 0, H);
   gr.addColorStop(0, '#5fb8e6'); gr.addColorStop(.38, '#bfe9e0'); gr.addColorStop(.42, '#d8f2d0'); gr.addColorStop(1, '#1d4a24');
@@ -465,7 +508,8 @@ function miseEnPage() {
   RN = R * .74;   // rayon d'une note
   preparerHud();
   peindreFond();
-  lucioles = Array.from({length: 14}, () => ({x: Math.random() * W, y: Math.random() * H * .8, p: Math.random() * 6, v: .2 + Math.random() * .5, s: 2 + Math.random() * 3}));
+  if (C) preparerScene();
+  lucioles = Array.from({length: 8}, () => ({x: Math.random() * W, y: Math.random() * H * .8, p: Math.random() * 6, v: .2 + Math.random() * .5, s: 2 + Math.random() * 3}));
 }
 // Baisse de résolution en pleine partie : on change seulement la taille de la toile. Rien n'est redessiné
 // (décor, textes et images gardent leur résolution), sinon le jeu gèlerait un instant au milieu du morceau.
@@ -478,9 +522,8 @@ function changerQualite() {
 function pistesFixes() {
   const d = fond.getContext('2d');
   d.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const y0 = CY[3] - R * 1.4, y1 = CY[0] + R * 1.4;
-  const gb = d.createLinearGradient(0, 0, W, 0);
-  gb.addColorStop(0, 'rgba(5,12,20,0)'); gb.addColorStop(.35, 'rgba(5,12,20,.14)'); gb.addColorStop(1, 'rgba(5,12,20,.2)');
+  const y0 = CY[3] - R * 3, y1 = CY[0] + R * 3, gb = d.createLinearGradient(0, y0, 0, y1);   // une ombre derrière les pistes, sans bord visible
+  for (const [k, v] of [[0, 0], [.2, .17], [.8, .17], [1, 0]]) gb.addColorStop(k, `rgba(5,12,20,${v})`);
   d.fillStyle = gb; d.fillRect(0, y0, W, y1 - y0);
   for (let i = 0; i < 4; i++) {
     const gr = d.createLinearGradient(0, 0, CX[i], 0);
@@ -565,12 +608,12 @@ function dessiner(st, dt, horloge) {
   // légère pulsation des cibles sur le temps
   const beatPhase = st > niveau.debut ? ((st - niveau.debut) / niveau.temps) % 1 : 1;
   const pulse = 1 + .02 * Math.max(0, 1 - beatPhase * 4);
-  if (etat !== 'menu') { dessinerEquipe(st, horloge); dessinerCoup(etat === 'jeu' ? dt : 0); }
+  if (etat !== 'menu') dessinerCombat(st, dt);
 
   // cibles
   for (let i = 0; i < 4; i++) {
     const s = R * 2.56 * pulse * (1 + appuis[i] * .06);
-    g.drawImage(SPR.cible, CX[i] - s / 2, CY[i] - s / 2, s, s);
+    g.drawImage(SPR.cibles[i], CX[i] - s / 2, CY[i] - s / 2, s, s);
     if (appuis[i] > 0) {
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = appuis[i] * .5;
       const f = R * 2.6; g.drawImage(SPR.lueurBleu, CX[i] - f / 2, CY[i] - f / 2, f, f);
@@ -688,13 +731,7 @@ function dessiner(st, dt, horloge) {
   }
   textes.length = k;
   g.globalAlpha = 1;
-  if (etat === 'jeu' && st < niveau.debut + 4) {
-    const yz = (CY[0] + R * 1.6 + H) / 2;
-    g.globalAlpha = Math.min(1, (niveau.debut + 4 - st) / 1.5) * .7;
-    const img = texteCache('aide', "Tape n'importe où", Math.round(Math.max(14, Math.min(W, H) * .045)), '#ffffff', 'rgba(20,10,20,.9)');
-    g.drawImage(img, W / 2 - img.l / 2, yz - img.h / 2, img.l, img.h);
-    g.globalAlpha = 1;
-  }
+  if (etat !== 'menu') dessinerMots(st, dt);
   if (etat !== 'menu') hud(st, dt);
   if (etat === 'decompte') dessinerDecompte();
 }

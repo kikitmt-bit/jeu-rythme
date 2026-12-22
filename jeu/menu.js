@@ -6,7 +6,7 @@ function afficher(id) { for (const e of ['accueil', 'mdp', 'pause', 'fin']) $(e)
 
 function lancer() {
   if (fondDe !== (DECOR_IMG[niveau.id] && DECOR_IMG[niveau.id].img ? niveau.id : null)) peindreFond();
-  nouvellePartie(); preparerEquipe();
+  nouvellePartie();
   if (!AUTO) {
     initAudio(); actx.resume(); arreterSource(); nouveauBus();
     t0 = actx.currentTime + .15; oublierHorloge();
@@ -23,7 +23,7 @@ function lancer() {
   bloquerRetour();
   if (!AUTO) pleinEcran();
 }
-async function pleinEcran() {
+async function pleinEcran(encore) {
   const d = document.documentElement;
   try {
     if (!document.fullscreenElement) await (d.requestFullscreen || d.webkitRequestFullscreen).call(d, {navigationUI: 'hide'});
@@ -31,6 +31,8 @@ async function pleinEcran() {
     $('msgPlein').textContent = '';
   } catch (e) {
     $('msgPlein').textContent = /iPhone|iPad/.test(navigator.userAgent) ? "Sur iPhone, le plein écran passe par Partager, puis « Sur l'écran d'accueil »." : "Le navigateur a refusé le plein écran : ajoute le jeu à l'écran d'accueil.";
+    // refusé si le toucher est trop vieux (chargement de plus de 5 s) : on réessaie au premier doigt posé pendant la partie
+    if (d.requestFullscreen && encore !== true) addEventListener('pointerup', () => { if (etat === 'jeu') pleinEcran(true); }, {once: true});
   }
 }
 /* Le geste « retour » d'Android (glisser depuis le bord) ne doit pas quitter le jeu :
@@ -192,12 +194,12 @@ function terminer(gagne) {
   // record : seulement une partie terminée et jouée pour de vrai (pas ?auto, qui sert aux tests)
   if (gagne && !niveau.labo && !robot && modeJoue() !== 'ancienne') { afficherRecord(enregistrerRecord(niveau.id, {score, rang, combo: comboMax, full: comptes.MISS === 0})); majRecords(); }
   else $('recordFin').classList.add('cache');
-  setTimeout(() => afficher('fin'), gagne ? 600 : 300);
+  setTimeout(() => afficher('fin'), gagne ? Math.max(600, resteDeFete() * 1000) : 300);   // on laisse finir l'attaque d'équipe et la victoire
 }
 $('menu').onclick = () => { etat = 'menu'; afficher('accueil'); };
 $('bpause').onclick = mettrePause; $('reprendre').onclick = reprendre;
 $('quitter').onclick = () => { if (bus) bus.gain.setTargetAtTime(0, actx.currentTime, .05); actx.resume(); const ancienneSource = source; setTimeout(() => { if (source === ancienneSource) arreterSource(); }, 200); etat = 'menu'; afficher('accueil'); };
-$('bplein').onclick = pleinEcran;
+$('bplein').onclick = () => pleinEcran();
 ecouter('fin', terminer);
 
 /* ---------- Niveaux en ligne, mot de passe familial, musiques chiffrées ---------- */
@@ -325,6 +327,7 @@ $('bsecours').onclick = async () => {
 };
 $('sansMdp').onclick = () => { choisirNiveau('foret'); afficher('accueil'); };
 
+const direFilms = q => { $('msgCharge').textContent = `L'équipe se prépare… ${Math.round(q * 100)} %`; };
 async function jouer() {
   robot = AUTO || (TEST && $('regarder').checked);   // page de test : « Regarder » = le jeu joue tout seul, avec la musique
   if (!AUTO) initAudio();   // le son doit être réveillé pendant le toucher
@@ -335,11 +338,11 @@ async function jouer() {
       const original = niveau.original || niveau;
       if (!$('mp3Labo').files.length && !(await preparer(original))) return;
       $('msgCharge').textContent = 'Préparation du passage…';
-      const essai = await essaiLabo(original);
+      const essai = await essaiLabo(original); await imagesPersos; await preparerCombat();
       niveau = {...essai, original};
       $('msgCharge').textContent = '';
       lancer();
-    } else if (await preparer(niveau)) lancer();
+    } else if (await preparer(niveau)) { await imagesPersos; await preparerCombat(direFilms); $('msgCharge').textContent = ''; lancer(); }
   }
   catch (e) { $('msgCharge').textContent = laboActif ? e.message : "Impossible de charger ce morceau. Vérifie ta connexion et réessaie."; }
   finally { $('jouer').disabled = false; }

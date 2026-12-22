@@ -40,6 +40,7 @@ P.osDe = f => {
   if (!f || !f.os) return OS;
   const o = {};
   for (const k of ORDRE_OS) o[k] = f.os[k] ? Object.assign({}, OS[k], f.os[k]) : OS[k];
+  for (const k in f.os) if (!OS[k]) o[k] = f.os[k];   // des os en plus (les oreilles d'un gobelin), avec leur `parent`
   return o;
 };
 
@@ -98,7 +99,7 @@ const chemin = d => typeof d === 'string' ? new Path2D(d) : d;
    forme(d, couleur, {taille})  : aplat + volume (ombre douce en bas à droite, lumière en haut à gauche)
      taille : 'g' gros volume (tête, bouclier), 'm' moyen (membres, vêtements), 'p' petit détail, 0 = à plat */
 const VOLUMES = {g: [6, 2.8, .78, .55], m: [2.8, 1.3, .72, .45], p: [1.1, .5, .55, .35]};
-function pinceau(ctx, S, volume) {
+function pinceau(ctx, S, volume, sens = 1) {   // sens -1 : la lumière vient de l'autre côté (personnage qu'on affichera en miroir)
   const LOIN = 30000;
   const p = {
     ctx, S,
@@ -113,10 +114,10 @@ function pinceau(ctx, S, volume) {
       ctx.setTransform(m.a, m.b, m.c, m.d, m.e - LOIN, m.f);
       ctx.fillStyle = '#000';
       ctx.shadowBlur = flou * S; ctx.shadowColor = ombreDe(couleur, fo * f);
-      ctx.shadowOffsetX = LOIN - dec * S; ctx.shadowOffsetY = -dec * S;
+      ctx.shadowOffsetX = LOIN - dec * S * sens; ctx.shadowOffsetY = -dec * S;
       ctx.fill(inv, 'evenodd');
       ctx.shadowBlur = flou * .8 * S; ctx.shadowColor = lumiereDe(couleur, fl * f);
-      ctx.shadowOffsetX = LOIN + dec * .9 * S; ctx.shadowOffsetY = dec * .9 * S;
+      ctx.shadowOffsetX = LOIN + dec * .9 * S * sens; ctx.shadowOffsetY = dec * .9 * S;
       ctx.fill(inv, 'evenodd');
       ctx.restore();
       return p;
@@ -162,7 +163,7 @@ function pinceau(ctx, S, volume) {
 }
 
 /* ---------- Le mannequin : le corps commun ---------- */
-function couchesDuCorps(f) {
+function couchesDuCorps(f, expressif) {   // expressif : la bouche devient une couche à part, pour pouvoir en changer (persos/mouvements.js)
   const peau = f.peau || '#f9d5b5', yeux = f.yeux || '#2a4a6b', OS = P.osDe(f);
   // option `corps` : épaisseur des bras, des mains et des jambes (1 = la poupée commune), pieds nus
   const E = Object.assign({bras: 1, main: 1, jambes: 1, pieds: 'bottes', taillePieds: 1}, f.corps), kb = E.bras, kj = E.jambes;
@@ -255,7 +256,11 @@ function couchesDuCorps(f) {
     // le nez : un tout petit ovale couché, presque noir (option `nez` : plus large)
     const kn = f.nez === undefined ? 1 : f.nez;   // option `nez` : 0 = pas de nez visible (caché sous une marque)
     if (kn) p.forme(P.ell(-6.6, -55.9, 1.25 * kn, .52 * kn), '#4a2c1c', {taille: 0});
-    // la bouche : un petit toit rose très plat, pointe vers la gauche
+    if (!expressif) bouche(p);
+  }});
+  if (expressif) c.push({os: 'tete', z: Z.visage, si: {bouche: 'normale'}, dessin: bouche});
+  // la bouche : un petit toit rose très plat, pointe vers la gauche
+  function bouche(p) {
     if (f.bouche === 'levres') {   // option : une bouche très large et très plate, juste des lèvres (colosse de roc) ; lèvre du bas plus épaisse
       const bas = 'M -18.8,-51.2 Q -4,-49.6 13,-51.8 Q 11.4,-48.4 4,-47.2 Q -4,-46.4 -11,-47.2 Q -17.2,-48.4 -18.8,-51.2 Z';
       p.portee(bas, P.teteDe(f), peau, {dy: 1.1, flou: 1.6, force: .55});                          // l'ombre sous la lèvre
@@ -269,7 +274,7 @@ function couchesDuCorps(f) {
       p.forme('M -8,-49.1 Q -4.6,-48.4 -1.2,-49 Q -2,-47 -4.6,-46.7 Q -7.2,-47 -8,-49.1 Z', b, {taille: 'p', force: .5});
     }
     else p.forme('M -8.4,-49.1 Q -6.6,-50.1 -5.3,-50.7 Q -1.5,-49.3 2.2,-48.3 Q -3.1,-47 -8.4,-49.1 Z', p.degrade(0, -50.7, 0, -47.4, ...(f.couleurBouche || ['#e9539a', '#f77fb4'])), {taille: 0});   // option `couleurBouche` : [haut, bas]
-  }});
+  }
   // les deux yeux ont exactement la même taille : ovales pleins, bien écartés, à peine plus sombres en bas
   c.push({os: 'tete', z: Z.visage, si: {yeux: 'ouverts'}, dessin(p) {
     const bas = P.fonce(yeux, .8), [rx, ry] = f.yeuxTaille || [3.15, 3.95];   // option `yeuxTaille` : yeux plus petits ou plus ronds
@@ -296,6 +301,7 @@ function couchesDuCorps(f) {
 /* ---------- Fabrication : chaque couche est peinte une fois, puis réutilisée à chaque image ---------- */
 P.pieces = {coiffures: {}, coiffes: {}, tenues: {}, armes: {}, boucliers: {}};
 P.fiches = {};
+P.corps = {};   // corps des monstres (persos/monstres.js) : nom → les couches, à la place du mannequin des héros
 /* Images qui ne peuvent pas être dessinées par le code (emblèmes de vrais jeux…) : c'est Kiki qui les fournit,
    elles sont rangées dans un paquet chiffré avec le mot de passe familial (outils/chiffrer.py images). */
 P.images = {};
@@ -315,9 +321,11 @@ P.chargerImages = async function (cle) {
 };
 P.fiche = f => { P.fiches[f.id] = f; return f; };
 
-const CADRE = [-75, -112, 75, 12];   // zone de travail en unités
-function couchesDe(f) {
-  let c = couchesDuCorps(f);
+const CADRE_COMMUN = [-75, -112, 75, 12];   // zone de travail en unités (option `cadre` de la fiche : grands monstres)
+function couchesDe(f, expressif) {
+  const monstre = typeof f.corps === 'string';
+  let c = monstre ? P.corps[f.corps](f) : couchesDuCorps(f, expressif);
+  if (expressif && !monstre) c = c.concat(P.expressions(f));
   const ajoute = (famille, o) => {
     if (!o) return;
     const piece = P.pieces[famille][o.modele];
@@ -328,18 +336,20 @@ function couchesDe(f) {
   ajoute('armes', f.arme); ajoute('boucliers', f.bouclier);
   return c.map((x, i) => Object.assign({i}, x)).sort((a, b) => a.z - b.z || a.i - b.i);
 }
-/* fabrique(fiche, {echelle, volume}) : echelle = pixels par unité (taille d'affichage / 100), volume 0 (à plat) à 1 */
+/* fabrique(fiche, {echelle, volume, expressif}) : echelle = pixels par unité (taille d'affichage / 100), volume 0 (à plat) à 1,
+   expressif = avec les autres visages (demande persos/mouvements.js ; sans ça, rien de plus à fabriquer),
+   miroir = il sera affiché retourné (un ennemi en face) : la lumière reste du même côté que pour les autres */
 P.fabrique = function (f, o = {}) {
   if (typeof f === 'string') f = P.fiches[f];
-  const S = (o.echelle || 4) * (f.taille || 1), volume = o.volume === undefined ? 1 : o.volume;   // perso plus grand (option `taille`) : peint plus fin d'autant
+  const CADRE = f.cadre || CADRE_COMMUN, S = (o.echelle || 4) * (f.taille || 1), volume = o.volume === undefined ? 1 : o.volume;   // perso plus grand (option `taille`) : peint plus fin d'autant
   const L = Math.ceil((CADRE[2] - CADRE[0]) * S), H = Math.ceil((CADRE[3] - CADRE[1]) * S);
   const tmp = document.createElement('canvas'); tmp.width = L; tmp.height = H;
   const ctx = tmp.getContext('2d', {willReadFrequently: true});
   const couches = [];
-  for (const def of couchesDe(f)) {
+  for (const def of couchesDe(f, !!(o.expressif && P.expressions))) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, L, H);
     ctx.setTransform(S, 0, 0, S, -CADRE[0] * S, -CADRE[1] * S);
-    def.dessin(pinceau(ctx, S, volume));
+    def.dessin(pinceau(ctx, S, volume, o.miroir ? -1 : 1));
     // on ne garde que le rectangle utile
     const px = ctx.getImageData(0, 0, L, H).data;
     let x0 = L, y0 = H, x1 = -1, y1 = -1;
@@ -349,42 +359,86 @@ P.fabrique = function (f, o = {}) {
     if (x1 < 0) continue;
     const img = document.createElement('canvas'); img.width = x1 - x0 + 1; img.height = y1 - y0 + 1;
     img.getContext('2d').drawImage(tmp, -x0, -y0);
-    couches.push({os: def.os, si: def.si, img, x: x0 / S + CADRE[0], y: y0 / S + CADRE[1], l: img.width / S, h: img.height / S});
+    couches.push({os: def.os, z: def.z, si: def.si, souple: def.souple, img, x: x0 / S + CADRE[0], y: y0 / S + CADRE[1], l: img.width / S, h: img.height / S});
   }
   return {fiche: f, echelle: S / (f.taille || 1), couches, os: P.osDe(f)};
 };
 
 /* ---------- Poses et animations ---------- */
-const REPOS = {x: 0, y: 0, yeux: 'ouverts'};
+/* Une pose = un angle par os (degrés), plus :
+     x, y          déplacement de tout le corps ;
+     ex, ey        étirement / écrasement, les pieds restent au sol (1 = normal) ;
+     yeux, bouche  l'expression ;
+     bonnet, meches, jupe, ventre   de combien se plient les pièces souples (degrés, comme un os) ;
+                   avec _large (.2 = 20 % plus large en bas) et _onde (degrés : ça serpente) ;
+     gros_brasD2   grossit un os et ce qui y est accroché (1 = normal) : le poing du colosse au moment du coup ;
+     plans         {arme: 4} : une couche change de plan (nom et numéros de Z), par exemple l'arme derrière la tête. */
+const REPOS = {x: 0, y: 0, yeux: 'ouverts', bouche: 'normale', arcade: 'froncee'};
 for (const o of ORDRE_OS) REPOS[o] = 0;
 P.pose = o => Object.assign({}, REPOS, o);
 
 const rad = Math.PI / 180;
 function matrices(pose, OS = P.OS) {
   const m = {};
-  for (const nom of ORDRE_OS) {
+  for (const nom of OS === P.OS ? ORDRE_OS : Object.keys(OS)) {
     const os = OS[nom], a = (pose[nom] || 0) * rad, c = Math.cos(a), s = Math.sin(a), [px, py] = os.p;
     // rotation autour du pivot (+ déplacement pour la racine)
-    const e = os.e || 1, dx = os.d ? os.d[0] : 0, dy = os.d ? os.d[1] : 0;
+    const e = (os.e || 1) * (pose['gros_' + nom] || 1), dx = os.d ? os.d[0] : 0, dy = os.d ? os.d[1] : 0;
     let l = [c * e, s * e, -s * e, c * e, px - e * (c * px - s * py) + dx, py - e * (s * px + c * py) + dy];
-    if (!os.parent) { l[4] += pose.x || 0; l[5] += pose.y || 0; }
+    if (!os.parent) {
+      const ex = pose.ex || 1, ey = pose.ey || 1;
+      if (ex !== 1 || ey !== 1) l = [l[0] * ex, l[1] * ey, l[2] * ex, l[3] * ey, l[4] * ex, l[5] * ey];
+      l[4] += pose.x || 0; l[5] += pose.y || 0;
+    }
     const q = os.parent && m[os.parent];
     m[nom] = q ? [q[0] * l[0] + q[2] * l[1], q[1] * l[0] + q[3] * l[1], q[0] * l[2] + q[2] * l[3], q[1] * l[2] + q[3] * l[3],
                   q[0] * l[4] + q[2] * l[5] + q[4], q[1] * l[4] + q[3] * l[5] + q[5]] : l;
   }
   return m;
 }
+const TOUR = Math.PI * 2;
+/* Pièce souple (couche avec `souple: {cle, y, raideur}`) : son image est pliée comme un tissu qui pend. Tout ce qui est
+   au-dessus de la hauteur y ne bouge pas ; plus on descend, plus ça suit l'angle de la pose. À 0, c'est l'image d'origine, telle quelle.
+   `ventre: true` : ça bouge au milieu et ça tient en haut et en bas. */
+function plier(c, angle, large, onde) {
+  const {img} = c, S = img.width / c.l, haut = Math.max(0, Math.min(img.height, Math.round((c.souple.y - c.y) * S))), n = img.height - haut;
+  if (n < 2) return {img, dx: 0, l: c.l};
+  const a = angle * rad, o = onde * rad, W = img.width, v = c.souple.ventre, axe = ((c.souple.axe || 0) - c.x) * S;
+  const marge = Math.ceil(Math.abs(Math.sin(a)) * n + Math.abs(o) * n * .4 + Math.abs(large) * W) + 2, L = W + marge * 2;
+  const t = c.plie || (c.plie = document.createElement('canvas'));
+  t.width = L; t.height = img.height;
+  const x = t.getContext('2d');
+  x.drawImage(img, 0, 0, img.width, haut, marge, 0, img.width, haut);
+  let dx = 0, dy = 0, fait = -1;
+  for (let i = 0; i < n; i++) {
+    const q = i / n, creux = v ? Math.sin(Math.PI * q) : 0, b = v ? 0 : a * Math.pow(q, c.souple.raideur || .7) + o * Math.sin(TOUR * q) * (.4 + q);
+    if (Math.floor(dy) > fait) {
+      fait = Math.floor(dy);
+      const g = large * (v ? creux : Math.pow(q, .8)), d = v ? -Math.sin(a) * n * .4 * creux : dx;   // g : élargissement de cette ligne autour de l'axe
+      x.drawImage(img, 0, haut + i, W, 1, marge + d - axe * g, haut + fait, W * (1 + g), 1);
+    }
+    dx -= Math.sin(b); dy += Math.cos(b);
+  }
+  return {img: t, dx: -marge / S, l: L / S};
+}
 /* dessine(ctx, poupee, x, y, pose, {taille, miroir}) : pieds en (x, y), en pixels ; taille = hauteur d'une poupée de 100 */
 P.dessine = function (ctx, poupee, x, y, pose, o = {}) {
   const k = (o.taille || poupee.echelle * 100) / 100 * (poupee.fiche.taille || 1), sx = o.miroir ? -k : k, m = matrices(pose || REPOS, poupee.os);
   const B = ctx.getTransform();   // on respecte l'échelle déjà en place sur la toile
   ctx.save();
-  for (const c of poupee.couches) {
+  let couches = poupee.couches;
+  if (pose && pose.plans) {
+    const plan = c => { for (const n in pose.plans) if (Z[n] === c.z) return pose.plans[n]; return c.z; };
+    couches = couches.map((c, i) => [plan(c), i, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(v => v[2]);
+  }
+  for (const c of couches) {
     if (c.si) { let ok = true; for (const cle in c.si) if ((pose && pose[cle] || REPOS[cle]) !== c.si[cle]) ok = false; if (!ok) continue; }
     const q = m[c.os];
     const a = sx * q[0], b = k * q[1], c2 = sx * q[2], d = k * q[3], e = sx * q[4] + x, f = k * q[5] + y;
     ctx.setTransform(B.a * a + B.c * b, B.b * a + B.d * b, B.a * c2 + B.c * d, B.b * c2 + B.d * d, B.a * e + B.c * f + B.e, B.b * e + B.d * f + B.f);
-    ctx.drawImage(c.img, c.x, c.y, c.l, c.h);
+    const n = c.souple && pose && c.souple.cle, pli = n && pose[n] || 0, large = n && pose[n + '_large'] || 0, onde = n && pose[n + '_onde'] || 0;
+    if (pli || large || onde) { const s = plier(c, pli, large, onde); ctx.drawImage(s.img, c.x + s.dx, c.y, s.l, c.h); }
+    else ctx.drawImage(c.img, c.x, c.y, c.l, c.h);
   }
   ctx.restore();
 };

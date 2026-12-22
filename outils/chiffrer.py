@@ -23,19 +23,26 @@ la « clé de secours » (bouton du menu du jeu) par la variable CLE_FAMILLE.
       Rouvre un fichier chiffré (ex. musiques/gff.bin -> /tmp/rythme/gff.mp3, pour réanalyser un morceau).
       La sortie doit être HORS du dépôt (refusé sinon) : jamais de musique ni d'image en clair dans le dépôt.
 
+  python outils/chiffrer.py ouvrir          (PC Windows de Kiki seulement)
+      Une seule fois : une fenêtre demande le mot de passe, puis tout est rangé en clair HORS du dépôt
+      (dossier jeu-rythme-prive) et la clé est gardée là, protégée par la session Windows de Kiki.
+      Ensuite les autres commandes ne demandent plus rien sur ce PC. Pour annuler : supprimer ce dossier.
+
   python3 outils/chiffrer.py index
       Recalcule niveaux/index.json à partir des fichiers niveaux/*.json et musiques/*.bin.
 
 Format d'un fichier .bin : 12 octets d'IV puis le texte chiffré AES-256-GCM (avec son tag).
 Clé : PBKDF2-SHA256(mot de passe, sel, itérations) — exactement ce que fait le jeu (jeu/menu.js).
 """
-import base64, getpass, glob, hashlib, json, os, subprocess, sys, tempfile
+import base64, getpass, glob, hashlib, json, os, shutil, subprocess, sys, tempfile
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(RACINE, 'niveaux', 'index.json')
+PRIVE = os.path.join(os.path.dirname(os.path.dirname(RACINE)), 'jeu-rythme-prive')   # hors de tout dépôt git
+COFFRE = os.path.join(PRIVE, 'cle.protegee')
 ITERATIONS = 250_000
 TEMOIN = b'jeu-rythme : mot de passe correct'
 
@@ -73,10 +80,64 @@ def dechiffrer(k, blob):
     return AESGCM(k).decrypt(blob[:12], blob[12:], None)
 
 
+def session_windows(donnees, ouvrir=False):
+    """Protège (ou rouvre) des octets avec la session Windows : illisibles depuis un autre compte ou un autre PC."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Bloc(ctypes.Structure):
+        _fields_ = [('n', wintypes.DWORD), ('p', ctypes.POINTER(ctypes.c_char))]
+    entree, sortie = Bloc(len(donnees), ctypes.create_string_buffer(donnees, len(donnees))), Bloc()
+    f = ctypes.windll.crypt32.CryptUnprotectData if ouvrir else ctypes.windll.crypt32.CryptProtectData
+    if not f(ctypes.byref(entree), None, None, None, None, 1, ctypes.byref(sortie)):
+        raise OSError('protection Windows refusée')
+    try:
+        return ctypes.string_at(sortie.p, sortie.n)
+    finally:
+        ctypes.windll.kernel32.LocalFree(ctypes.cast(sortie.p, ctypes.c_void_p))
+
+
+def garder(k):
+    os.makedirs(PRIVE, exist_ok=True)
+    open(COFFRE, 'wb').write(session_windows(k))
+
+
+def bonne(k, ch):
+    try:
+        return dechiffrer(k, base64.b64decode(ch['verif'])) == TEMOIN
+    except Exception:
+        return False
+
+
+def fenetre(ch):
+    """Demande le mot de passe dans une petite fenêtre ; rend la clé, ou None si on ferme."""
+    import tkinter as tk
+    trouve = []
+    w = tk.Tk(); w.title('Jeu de rythme'); w.attributes('-topmost', True)
+    tk.Label(w, text='Mot de passe familial du jeu', font=('Segoe UI', 14)).pack(padx=30, pady=(20, 8))
+    champ = tk.Entry(w, show='•', font=('Segoe UI', 16), width=22); champ.pack(padx=30); champ.focus_force()
+    info = tk.Label(w, text='', font=('Segoe UI', 11), fg='#b00020'); info.pack(pady=4)
+
+    def valider(_=None):
+        k = cle(champ.get().encode(), base64.b64decode(ch['sel']))
+        if bonne(k, ch):
+            trouve.append(k); w.destroy()
+        else:
+            info.config(text="Ce n'est pas le bon, réessaie."); champ.delete(0, 'end')
+    champ.bind('<Return>', valider)
+    tk.Button(w, text='Ouvrir', font=('Segoe UI', 13), command=valider).pack(pady=(4, 20))
+    w.mainloop()
+    return trouve[0] if trouve else None
+
+
 def cle_verifiee(idx):
     ch = idx.get('chiffrement')
     if not ch:
         sys.exit("Pas encore initialisé : lance d'abord « python3 outils/chiffrer.py init ».")
+    if os.path.exists(COFFRE) and not os.environ.get('CLE_FAMILLE') and not os.environ.get('MDP_FAMILLE'):
+        k = session_windows(open(COFFRE, 'rb').read(), ouvrir=True)     # gardée par « ouvrir » sur le PC de Kiki
+        if bonne(k, ch):
+            return k
     # CLE_FAMILLE : la « clé de secours » copiée depuis le menu du jeu, à la place du mot de passe
     k = base64.b64decode(os.environ['CLE_FAMILLE']) if os.environ.get('CLE_FAMILLE') else cle(mot_de_passe(), base64.b64decode(ch['sel']))
     try:
@@ -126,14 +187,17 @@ def main():
     elif cmd == 'morceau':
         ident, mp3 = sys.argv[2], sys.argv[3]
         k = cle_verifiee(idx)
-        with tempfile.TemporaryDirectory() as tmp:
-            sortie = os.path.join(tmp, 'm.mp3')
-            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', mp3, '-map', '0:a', '-map_metadata', '-1',
-                            '-codec:a', 'libmp3lame', '-b:a', '128k', sortie], check=True)
-            donnees = open(sortie, 'rb').read()
+        if shutil.which('ffmpeg'):
+            with tempfile.TemporaryDirectory() as tmp:
+                sortie = os.path.join(tmp, 'm.mp3')
+                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', mp3, '-map', '0:a', '-map_metadata', '-1',
+                                '-codec:a', 'libmp3lame', '-b:a', '128k', sortie], check=True)
+                donnees = open(sortie, 'rb').read()
+        else:
+            donnees = open(mp3, 'rb').read()                            # sans ffmpeg (PC de Kiki) : le MP3 tel quel, un peu plus lourd
         os.makedirs(os.path.join(RACINE, 'musiques'), exist_ok=True)
         open(os.path.join(RACINE, 'musiques', f'{ident}.bin'), 'wb').write(chiffrer(k, donnees))
-        print(f'musiques/{ident}.bin : {len(donnees) / 1e6:.1f} Mo (128 kbit/s)')
+        print(f'musiques/{ident}.bin : {len(donnees) / 1e6:.1f} Mo')
         recalculer(idx)
     elif cmd == 'images':
         sortie, dossier, images = sys.argv[2], sys.argv[3], sys.argv[4:]
@@ -175,6 +239,25 @@ def main():
         idx['chiffrement'] = {'sel': base64.b64encode(sel).decode(), 'iterations': ITERATIONS,
                               'verif': base64.b64encode(chiffrer(k2, TEMOIN)).decode()}
         recalculer(idx)
+        if os.path.exists(COFFRE):
+            garder(k2)
+    elif cmd == 'ouvrir':
+        k = fenetre(idx['chiffrement'])
+        if not k:
+            sys.exit("Fenêtre fermée : rien n'a changé.")
+        garder(k)
+        for f in sorted(glob.glob(os.path.join(RACINE, '**', '*.bin'), recursive=True)):
+            nom, dossier = os.path.basename(f)[:-4], os.path.join(PRIVE, os.path.basename(os.path.dirname(f)))
+            os.makedirs(dossier, exist_ok=True)
+            d = dechiffrer(k, open(f, 'rb').read())
+            if d[:1] == b'{':                                           # paquet d'images : une image par fichier
+                sorties = {os.path.basename(n): base64.b64decode(v) for n, v in json.loads(d).items()}
+            else:
+                sorties = {nom + ('' if nom.endswith('.zip') else '.mp3'): d}
+            for n, v in sorties.items():
+                open(os.path.join(dossier, n), 'wb').write(v)
+                print('  ouvert :', n)
+        print('C\'est bon : Claude a maintenant accès à tout sur ce PC.')
     elif cmd == 'index':
         recalculer(idx)
     else:

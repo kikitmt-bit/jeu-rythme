@@ -35,11 +35,9 @@ const SCORE_MAX = 9999999;
 let scoreBrut = 0, poidsMax = 1;
 let autoStart = 0;
 let coffres = 0, coffresMax = 0, jauge = 0, JAUGE_MAX = 30;
-// Mis de côté à la demande de Kiki (14/11), le code est gardé pour plus tard :
-// le coup spécial (triangle avec le gros plan du capitaine) et les coffres portés par certaines notes.
-const COUP_SPECIAL = false, COFFRES_SUR_NOTES = false;
+// Mis de côté à la demande de Kiki (14/11), le code est gardé pour plus tard : les coffres portés par certaines notes.
+const COFFRES_SUR_NOTES = false;
 const gestes = new Map();
-let coup = null;   // coup spécial en cours ({age}) : déclenché ici, animé par le HUD
 let tempsCourant = 0;
 
 function nouvellePartie() {
@@ -56,8 +54,8 @@ function nouvellePartie() {
   if (!cand.length) coffresMax = 0;
   for (let k = 0; k < coffresMax; k++) cand[Math.floor((k + .5) * cand.length / coffresMax)].coffre = true;
   coffres = 0;
-  // coup spécial du capitaine : la jauge se remplit avec les bonnes notes (environ 4 coups par morceau)
-  jauge = 0; JAUGE_MAX = Math.max(20, Math.round(notes.length / 5)); coup = null;
+  // compétences : la jauge se remplit avec les bonnes notes (environ 4 par morceau) ; pleine, c'est jeu/combat.js qui s'en sert et la vide
+  jauge = 0; JAUGE_MAX = Math.max(20, Math.round(notes.length / 5));
   annoncer('partie');   // dessin (effets), HUD (bandeau, fond)
 }
 
@@ -74,7 +72,7 @@ function noter(j, n) {
     if (j === 'CRITICAL') hp = Math.min(100, hp + 1);
     if (navigator.vibrate && !AUTO) try { navigator.vibrate(j === 'CRITICAL' ? 18 : 10); } catch (e) {}
     jauge += j === 'CRITICAL' ? 1 : j === 'GREAT' ? .6 : .3;
-    if (jauge >= JAUGE_MAX) { if (COUP_SPECIAL && !coup) { jauge = 0; coup = {age: 0}; } else jauge = JAUGE_MAX; }
+    jauge = Math.min(JAUGE_MAX, jauge);
   }
   if (n.coffre && !n.coffreFini) { n.coffreFini = true; annoncer('coffre', j === 'CRITICAL' || j === 'GREAT', lane); }
   annoncer('note', j, n);   // le dessin affiche le jugement et l'éclat, le HUD fait sauter la chaîne

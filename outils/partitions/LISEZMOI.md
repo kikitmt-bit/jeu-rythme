@@ -91,7 +91,7 @@ Règles :
 Le fichier écrit ne contient jamais les hauteurs des notes (dépôt public : pas de musique en clair).
 **Limite (essayé le 22/12)** : le chant est retrouvé presque sans faute sur Zelda's Theme (flûte seule, bien plus forte que la harpe), mais PAS sur Title, Boss Battle ni Hyrule Field (la ligne saute d'un instrument ou d'une octave à l'autre, 50 à 110 soucis de confort). Pour eux il faudra séparer les instruments ou partir d'un MIDI.
 
-## Avec un MIDI (`midi.py`, 22/12, premier morceau : Hyrule Field de Twilight Princess)
+## Avec un MIDI (`midi.py`, 22/12, premier morceau : Hyrule Field de Twilight Princess) — méthode validée par Kiki
 1. `python outils/partitions/midi.py <son> <fichier .mid> niveaux/<id>.json` : retrouve les passages du MIDI dans le MP3 (ressemblance ≥ 0,6 attendue), le tempo exact (décalage restant : quelques ms partout, sinon le MP3 n'a pas un tempo régulier), et affiche ce que joue chaque instrument, 8 temps par 8 temps.
 2. Dans `morceaux/<id>.json`, remplir `meneur` : `mesure`, `sections` = `[début, fin, [instruments]]` en temps du MP3 (qui porte la mélodie ; plusieurs = ils se la passent ; un 4e élément `[instruments]` = moment fort, une main tient et l'autre joue), `seconde` = instrument du 2e pouce en Expert.
 3. `python outils/partitions/meneur.py <son> niveaux/<id>.json --midi <fichier .mid> --jeu niveaux/melodie-<id>.json` : les 3 difficultés et leurs soucis de confort.

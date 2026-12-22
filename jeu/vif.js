@@ -99,13 +99,15 @@ if(vif){
       const ecrite=!!MELODIE[nv.id];
       status.textContent=ecrite?'Chargement de la partition…':'Création des trois partitions…';
       const {charts,beat}=await(ecrite?melodie(nv):generer(nv.buffer));
-      const chart=charts[difficulte],avance=2;
+      const chart=charts[difficulte];
       if(!chart.length)throw Error('Aucun geste détecté.');
+      await imagesPersos;await preparerCombat(q=>{status.textContent="L'équipe se prépare… "+Math.round(q*100)+' %';});
+      const avance=Math.max(2,4.2-chart[0].t),derniere=chart.reduce((m,n)=>Math.max(m,n.end||n.t),0);   // le temps que tout le monde entre en scène
       const notesV=chart.map(n=>({...n,t:n.t+avance,...(n.end?{end:n.end+avance}:{})}));
       dernier=nv;
       niveau={...nv,info:{jeu:'Partitions libres',modes:{facile:{},normal:{},expert:{}}},
-        avance,debut:notesV[0].t,temps:beat,fin:avance+nv.buffer.duration+.4,
-        labo:true,offset:0,extrait:nv.buffer.duration,notes:()=>notesV};
+        avance,debut:notesV[0].t,temps:beat,fin:avance+Math.max(nv.buffer.duration+.4,derniere+5.2),   // …et de fêter la victoire
+        decor:nv.id==='plaine-hyrule'?'plaine':'',labo:true,offset:0,extrait:nv.buffer.duration,notes:()=>notesV};
       robot=$('voirV').checked;
       reagir=REAGIT.includes(nv.id)&&!robot;
       status.textContent=nv.nom+' · '+MODES[difficulte];
@@ -139,5 +141,6 @@ if(vif){
     afficher('accueil');
     status.textContent=catalogue?'Touche une carte pour jouer':'Catalogue hors ligne · importe un fichier';
     verrouiller(false);
+    imagesPersos.then(()=>preparerCombat());   // pendant qu'on choisit son morceau
   };
 }

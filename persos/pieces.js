@@ -16,7 +16,7 @@ coiffures.raie = (o, fiche) => {
   const c = o.couleur, f = P.fonce(c, .7), peau = fiche.peau || PEAU;
   const gauche = 'M -6,-78.5 C -6.6,-83 -6,-86.5 -4,-89.5 C -18.5,-91 -28.6,-80.5 -28.6,-65 C -29.2,-56 -27.6,-49.5 -23.4,-44.6 C -22.2,-50.5 -21.8,-56 -21,-61 C -20.2,-63.2 -19.2,-64.2 -18,-64.4 C -12.5,-66.5 -7,-72 -6,-78.5 Z';
   const droite = 'M -6,-78.5 C -3,-71.5 5,-66.6 12,-64.4 C 12.8,-56 14.2,-46.6 17.8,-39.4 C 22,-45.6 25.2,-53 25,-62 L 24.6,-72 C 18.5,-83.5 8,-89.5 -4,-89.5 C -6,-86.5 -6.6,-83 -6,-78.5 Z';
-  return [{os: 'tete', z: Z.cheveux, dessin(p) {
+  return [{os: 'tete', z: Z.cheveux, souple: {cle: 'meches', y: -67}, dessin(p) {
     p.portee(gauche, P.TETE, peau, {dy: 1.4, dx: .5, flou: 2.6, force: .42});
     p.portee(droite, P.TETE, peau, {dy: 1.4, dx: -.4, flou: 2.6, force: .42});
     p.forme(droite, c, {taille: 'g'});
@@ -34,7 +34,7 @@ coiffures.raie = (o, fiche) => {
 coiffes.bonnet = o => {
   // Posé à l'arrière du crâne : il passe DERRIÈRE les cheveux, suit la forme de la tête (peu bombé) et redescend
   // derrière l'oreille jusqu'à l'épaule (le bas passe derrière le bouclier). Aucun trait : le volume vient seulement des ombres. (Forme tracée par Kiki le 12/11.)
-  return [{os: 'tete', z: Z.coiffeArr, dessin(p) {
+  return [{os: 'tete', z: Z.coiffeArr, souple: {cle: 'bonnet', y: -76}, dessin(p) {
     p.forme('M -20,-84 C -17,-91 -10,-96 -2,-98 C 8,-100.5 20,-99.5 28,-93.5 C 34.5,-88.5 37.2,-80 37.3,-71 C 37.4,-62 37.8,-52 36.8,-46 C 36,-41.2 32.6,-38.4 29.6,-39.4 C 27.6,-42 26.4,-46 26,-50 L 20,-62 L -4,-78 Z', o.couleur, {taille: 'g'});
   }}];
 };
@@ -55,7 +55,7 @@ tenues.tunique = o => {
   const V = 'M -7,-49.6 L 1.6,-50 L -3.6,-41 Z';
   const panG = 'M -8.8,-43.6 L -7.9,-48.4 L -6.8,-49.4 L -3.6,-40.6 L -3.6,-39 L -6.2,-43.6 Z';
   const panD = 'M 8.8,-43.4 L 6.4,-48.8 L 1.8,-50.2 L -3.6,-40.6 L -3.6,-39 L -.4,-43.6 Z';
-  const couches = [{os: 'torse', z: Z.torse, dessin(p) {
+  const couches = [{os: 'torse', z: Z.torse, souple: {cle: 'jupe', y: -24}, dessin(p) {
     p.forme(robe, c, {taille: 'g', force: .9});
     p.portee(P.ell(-1, -53, 14, 9.5), robe, c, {dy: 1.2, flou: 3, force: .55});        // l'ombre de la tête
     p.forme(V, dessous, {taille: 0});
@@ -233,11 +233,11 @@ coiffures.longs = (o, fiche) => {
     meche([[-18, -50], [-20, -41], [-19.4, -33], [-20.8, -28]], 6),
   ];
   return [
-    {os: 'tete', z: Z.cheveuxArr, dessin(p) {
+    {os: 'tete', z: Z.cheveuxArr, souple: {cle: 'bonnet', y: -66}, dessin(p) {
       p.forme(masse, fd, {taille: 'g'});
       for (const m of mechesDerriere) p.forme(m, fd, {taille: 'm', force: 1.2});
     }},
-    {os: 'tete', z: Z.cheveux, dessin(p) {
+    {os: 'tete', z: Z.cheveux, souple: {cle: 'meches', y: -66}, dessin(p) {
       for (const m of [dessus, ...mechesCote, ...mechesDevant]) p.portee(m, P.TETE, peau, {dy: 1.3, flou: 2.4, force: .4});
       for (const m of [...mechesCote, ...mechesDevant]) p.forme(m, c, {taille: 'm', force: 1.2});   // elles sortent de sous le dessus
       p.forme(dessus, c, {taille: 'g', force: .8});
@@ -270,7 +270,7 @@ tenues.robe = o => {
   const robe = 'M -10.4,-29.5 Q 0,-28 10.4,-29.5 C 12.5,-21 16,-10 18.2,-2.2 Q 0,2 -18.2,-2.2 C -16,-10 -12.5,-21 -10.4,-29.5 Z';
   const col = 'M -6.6,-49.5 L 1.6,-50.1 C 1,-46.6 -1,-44.2 -3.4,-43.6 C -5.2,-44.6 -6.2,-46.8 -6.6,-49.5 Z';
   const xc = -2.6;                                    // milieu du corps, décalé à gauche (trois quarts)
-  const couches = [{os: 'torse', z: Z.torse, dessin(p) {
+  const couches = [{os: 'torse', z: Z.torse, souple: {cle: 'jupe', y: -26}, dessin(p) {
     p.forme(robe, jupe, {taille: 'g', force: .55});
     p.forme(corsage, haut, {taille: 'g', force: .9});
     p.portee(P.ell(-1, -53, 14, 9.5), corsage, haut, {dy: 1.2, flou: 3, force: .55});   // l'ombre de la tête
@@ -543,7 +543,7 @@ tenues.colosse = (o, fiche) => {
     p.forme(slip, blanc, {taille: 'm', force: 1.1});
     p.dans(slip, () => { p.forme('M -3,-17 Q -1,-14 -.4,-10.6 L -1.6,-10.6 Q -2.4,-14 -4.4,-17 Z', P.fonce(blanc, .9), {taille: 0}); });   // un pli
   }});
-  couches.push({os: 'torse', z: Z.torse, dessin(p) {
+  couches.push({os: 'torse', z: Z.torse, souple: {cle: 'ventre', y: -40, ventre: true}, dessin(p) {
     p.forme(corps, peau, {taille: 'g', force: .9});
     p.dans(corps, () => {
       p.forme(ventre, peau, {taille: 'g', force: .8});
@@ -700,11 +700,11 @@ coiffures.capuche = (o, fiche) => {
     + 'C 33,-30.6 32.4,-34.6 32.2,-38.6 C 32,-42 32,-45 31.8,-47.6 C 31.6,-50 31.6,-52 31.6,-53.8 '
     + 'C 31,-59 30,-64.4 28.2,-69.4 C 26.6,-74 24,-78 20.6,-81.6 C 21.8,-77.6 22.8,-73.4 23.4,-69 Z';
   return [
-    {os: 'tete', z: Z.queue, dessin(p) {
+    {os: 'tete', z: Z.queue, souple: {cle: 'bonnet', y: -72}, dessin(p) {
       p.forme(queue, c, {taille: 'g'});
       p.dans(queue, () => p.forme(dessous, blanc, {taille: 'm', force: .9}));
     }},
-    {os: 'tete', z: Z.cheveux, dessin(p) {
+    {os: 'tete', z: Z.cheveux, souple: {cle: 'meches', y: -60}, dessin(p) {
       for (const d of [panG, panD]) { p.portee(d, tete, peau, {dy: .8, dx: 0, flou: 1.6, force: .35}); p.forme(d, c, {taille: 'm', force: 1.1}); }
       p.portee(capuche, tete, peau, {dy: 1.4, flou: 2, force: .5});
       p.dans(tete, () => p.forme(bec, vif, {taille: 'p', force: .5}));      // le V rouge, sous la capuche et sa bande sombre
@@ -734,7 +734,7 @@ coiffures.capuche = (o, fiche) => {
 coiffes.bijouxEaux = o => {
   const ag = o.argent || ARGENT;
   const etoile = (x, y, r, a0) => { let d = ''; for (let i = 0; i < 6; i++) { const a = a0 + i * Math.PI / 3, rr = i % 2 ? r * .45 : r; d += (i ? 'L ' : 'M ') + (x + Math.cos(a) * rr).toFixed(2) + ',' + (y + Math.sin(a) * rr).toFixed(2) + ' '; } return d + 'Z'; };
-  return [{os: 'tete', z: Z.coiffe, dessin(p) {
+  return [{os: 'tete', z: Z.coiffe, souple: {cle: 'meches', y: -60}, dessin(p) {
     p.forme(ruban([[-24, -70], [-19, -79.6], [-9.4, -86.6], [2, -88.2], [12.6, -84.4], [20.6, -75.6]], 1.4), ag, {taille: 'p', force: 1.3});
     // le croissant au sommet, pointes vers le haut, et sa pierre
     p.forme('M -5.6,-89.6 C -4.8,-86.6 -2.4,-85.4 0,-85.6 C 2.4,-85.4 4.8,-86.6 5.6,-89.6 C 4,-88 2,-87.4 0,-87.6 C -2,-87.4 -4,-88 -5.6,-89.6 Z', ag, {taille: 'p', force: 1.3});
@@ -766,7 +766,7 @@ tenues.eaux = (o, fiche) => {
   const couches = [];
   // les deux petites nageoires des hanches (Kiki, 14/11) : elles sortent de derrière les hanches, de chaque côté, sous la ceinture ;
   // rouges, avec un bord rayé jaune et turquoise en dessous
-  couches.push({os: 'torse', z: Z.torse + .2, dessin(p) {   // par-dessus les cuisses
+  couches.push({os: 'torse', z: Z.torse + .2, souple: {cle: 'jupe', y: -23}, dessin(p) {   // par-dessus les cuisses
     // (14/11, 2e retouche : elles tombent vers le bas et reposent sur le côté des cuisses ; plus longues, plus allongées)
     for (const [x0, y0, x1, y1, c] of [[-9.6, -24, -10, -14.2, -1], [9.6, -24.2, 10.4, -14.4, 1]]) {
       const raye = feuille(x0 - c * .5, y0 + .3, x1 - c * .7, y1 + .3, 3.4, c * .7), nag = feuille(x0, y0, x1, y1, 3.4, c * .7);

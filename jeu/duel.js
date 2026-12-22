@@ -94,6 +94,7 @@ if (duel) {
       const nv = NIVEAUX[ID];
       if (!nv) throw Error('Morceau introuvable. Vérifie ta connexion et recharge la page.');
       if (!(await preparer(nv))) { dire(''); return; }  // il manque le mot de passe : l'écran du jeu le demande
+      await imagesPersos; await preparerCombat();
       const entier = $('duelEntier').checked, fin = entier ? essai.fin : EXTRAIT, version = memo.ordre[i];
       const jeu = notesDe(version, fin);
       dernier = i;
