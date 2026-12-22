@@ -6,5 +6,27 @@
   "reglages": {},
   "sections": {},
   "marques": [],
-  "manuel": []
+  "manuel": [],
+  "meneur": {
+    "mesure": 4,
+    "seconde": "Violoncello",
+    "sections": [
+      [8, 16.4, ["Violin"]],
+      [17, 49, ["Oboe"]],
+      [49, 64.4, ["Clarinet in Bb"]],
+      [64.4, 81, ["Violin"]],
+      [81, 97, ["Violin", "Clarinet in Bb", "Flute"]],
+      [97, 104.9, ["Flute"], ["Violin"]],
+      [104.9, 137, ["Violin"]],
+      [137, 143.6, ["Trumpet in Bb"]],
+      [143.6, 169, ["Flute", "Violin"]],
+      [169, 171.4, ["Violin"]],
+      [171.9, 184.9, ["Oboe"]],
+      [184.9, 200.9, ["Flute"]],
+      [200.9, 216.9, ["Oboe", "Violin"]],
+      [216.9, 224.9, ["Flute", "Violin"]],
+      [224.9, 232.9, ["Violin"]],
+      [232.9, 249.5, ["Oboe"]]
+    ]
+  }
 }

@@ -6,7 +6,8 @@ if(vif){
   const titres=[
     ['gff',"Great Fairy’s Fountain","Arpèges","01"],
     ['boss-oot',"Boss Battle","Percussions","02"],
-    ['theme-zelda',"Zelda’s Theme","Mélodie","03"]
+    ['theme-zelda',"Zelda’s Theme","Mélodie","03"],
+    ['plaine-hyrule',"Hyrule Field","Galop","04"]
   ];
   const accueil=$('accueil'), panel=document.createElement('main');
   panel.id='vif';
@@ -15,7 +16,8 @@ if(vif){
   const dessins=[
     '<path d="M75 110Q100 43 148 108Q170 52 224 106M148 110Q145 55 175 32M148 106Q140 67 114 60" fill="none" stroke="#adfaff" stroke-width="3"/><path d="M88 98Q150 112 211 98Q196 126 158 123L172 151H127L141 123Q100 124 88 98" fill="#15375d"/><ellipse cx="149" cy="99" rx="61" ry="5" fill="#c6ffff"/>',
     '<path d="M0 157L62 116L86 118L134 64L165 63L216 121L244 112L300 150V180H0" fill="#4a1836"/><path d="M136 63L162 63L185 108L156 79L151 102L141 82L105 126Z" fill="#ffb053"/><path d="M141 58L131 15L149 43L167 8L161 52Z" fill="#ffdf91"/>',
-    '<path d="M0 155Q105 101 189 121L300 148V177H0" fill="#35295a"/><path d="M99 130V81H94L106 54L119 81H114V98H134V51H129L145 20L161 51H156V83H174V71H169L182 42L195 71H190V128Z" fill="#282047"/><path d="M145 23V7L168 14L145 17M142 62H148V74H142M179 83H185V94H179M103 88H109V98H103" fill="#fff2bc"/>'
+    '<path d="M0 155Q105 101 189 121L300 148V177H0" fill="#35295a"/><path d="M99 130V81H94L106 54L119 81H114V98H134V51H129L145 20L161 51H156V83H174V71H169L182 42L195 71H190V128Z" fill="#282047"/><path d="M145 23V7L168 14L145 17M142 62H148V74H142M179 83H185V94H179M103 88H109V98H103" fill="#fff2bc"/>',
+    '<path d="M0 128Q70 84 150 112T300 96V180H0" fill="#2f6b43"/><path d="M0 146Q90 112 176 130T300 124V180H0" fill="#1f4c38"/><path d="M128 160Q150 136 190 127T214 105" fill="none" stroke="#ffe7a8" stroke-width="5" stroke-linecap="round"/><path d="M70 126V92M70 104L58 94M70 100L82 90" stroke="#3a2a2a" stroke-width="5" stroke-linecap="round"/><ellipse cx="70" cy="76" rx="30" ry="22" fill="#4e9a55"/><ellipse cx="62" cy="69" rx="17" ry="11" fill="#7cc46a"/>'
   ];
   function paysage(i){
     const etoiles=Array.from({length:32},(_,k)=>'<circle cx="'+((k*89+12)%300)+'" cy="'+(k*k*7%101)+'" r="'+(k%4?.85:1.55)+'"/>').join('');
@@ -72,7 +74,8 @@ if(vif){
   }
   // Partitions écrites à partir de la mélodie (outils/partitions/meneur.py), choisies par Kiki à l'aveugle le 22/12.
   // Les autres morceaux sont analysés sur place (generer).
-  const MELODIE={'theme-zelda':'niveaux/melodie-theme-zelda.json?v=1'};
+  const MELODIE={'theme-zelda':'niveaux/melodie-theme-zelda.json?v=1','plaine-hyrule':'niveaux/melodie-plaine-hyrule.json?v=1'};
+  const REAGIT=['theme-zelda'];   // une note ratée éteint la mélodie : seulement là où reaction.js suit bien le chant (Hyrule Field : 7 fois sur 10)
   async function melodie(nv){
     const r=await fetch(MELODIE[nv.id]);
     if(!r.ok)throw Error('Partition introuvable. Vérifie ta connexion.');
@@ -104,7 +107,7 @@ if(vif){
         avance,debut:notesV[0].t,temps:beat,fin:avance+nv.buffer.duration+.4,
         labo:true,offset:0,extrait:nv.buffer.duration,notes:()=>notesV};
       robot=$('voirV').checked;
-      reagir=ecrite&&!robot;   // une note ratée éteint la mélodie, comme dans l'essai
+      reagir=REAGIT.includes(nv.id)&&!robot;
       status.textContent=nv.nom+' · '+MODES[difficulte];
       lancer();
     }catch(e){afficher('accueil');status.textContent=file?'Audio illisible ou trop court. Essaie un autre fichier.':e.message;}

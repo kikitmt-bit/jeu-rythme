@@ -10,13 +10,14 @@
 #vif nav{display:flex;background:#090e23;border-radius:15px;padding:4px;justify-self:center;width:min(460px,68%);gap:4px}
 #vif nav button{flex:1;background:none;border:0;color:#a8b2d4}
 #vif nav [aria-pressed=true]{background:#ffde81;color:#271c23}
-#vif section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em}
+#vif section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8em}
 #vif section button{--ciel:#145577;--aube:#51efe1;position:relative;text-align:left;background:#10142d;border-radius:1.2em;padding:0;overflow:hidden;font-size:1em}
 #vif section button:nth-child(2){--ciel:#671c46;--aube:#ff8355}
 #vif section button:nth-child(3){--ciel:#403382;--aube:#f6aedf}
+#vif section button:nth-child(4){--ciel:#2b6ea8;--aube:#ffd98a}
 #vif svg{display:block;width:100%;height:min(25vh,14vw,176px)}
 #vif .num{position:absolute;top:.7em;left:.8em;font-size:.8em;background:#0a102c99;padding:.17em .6em;border-radius:20px}
-#vif b{display:block;font-size:clamp(13px,2.15vw,23px);padding:.25em .8em;letter-spacing:-.035em;white-space:nowrap}
+#vif b{display:block;font-size:clamp(11px,1.65vw,18px);padding:.35em .7em;letter-spacing:-.035em;white-space:nowrap}
 #vif small{color:#c4cbe9;padding:0 1.05em .8em;font-size:.84em}
 #vif small span{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:#ffde81;color:#16152a}
 #vif output{font:500 .92em system-ui;color:#c5cdee;overflow-wrap:anywhere;max-width:51%}

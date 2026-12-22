@@ -91,6 +91,14 @@ Règles :
 Le fichier écrit ne contient jamais les hauteurs des notes (dépôt public : pas de musique en clair).
 **Limite (essayé le 22/12)** : le chant est retrouvé presque sans faute sur Zelda's Theme (flûte seule, bien plus forte que la harpe), mais PAS sur Title, Boss Battle ni Hyrule Field (la ligne saute d'un instrument ou d'une octave à l'autre, 50 à 110 soucis de confort). Pour eux il faudra séparer les instruments ou partir d'un MIDI.
 
+## Avec un MIDI (`midi.py`, 22/12, premier morceau : Hyrule Field de Twilight Princess)
+1. `python outils/partitions/midi.py <son> <fichier .mid> niveaux/<id>.json` : retrouve les passages du MIDI dans le MP3 (ressemblance ≥ 0,6 attendue), le tempo exact (décalage restant : quelques ms partout, sinon le MP3 n'a pas un tempo régulier), et affiche ce que joue chaque instrument, 8 temps par 8 temps.
+2. Dans `morceaux/<id>.json`, remplir `meneur` : `mesure`, `sections` = `[début, fin, [instruments]]` en temps du MP3 (qui porte la mélodie ; plusieurs = ils se la passent ; un 4e élément `[instruments]` = moment fort, une main tient et l'autre joue), `seconde` = instrument du 2e pouce en Expert.
+3. `python outils/partitions/meneur.py <son> niveaux/<id>.json --midi <fichier .mid> --jeu niveaux/melodie-<id>.json` : les 3 difficultés et leurs soucis de confort.
+4. Ajouter l'id à `MELODIE` et `titres` (`jeu/vif.js`), et à `REAGIT` seulement si le chant est bien suivi (Hyrule Field : 69 %, donc non).
+Règles en plus : notes trop rapides pour être tapées = une montée devient un ou plusieurs grands glissés, sinon on garde les notes sur le temps ; pas de « saut » quand la mélodie change d'instrument ; début de partie = double. Mesuré sur Hyrule Field : 98 à 99 % des notes sur une vraie attaque, écart médian ≤ 3 ms, 5 reprises sur 5 identiques en Normal, aucun souci de confort en Normal ni en Expert.
+Il faut le MIDI de la MÊME version de la musique que le MP3 (la tonalité doit être la même : pas de transposition automatique).
+
 ## Morceau d'essai sans musique protégée
 `essais/rendre_foret.js` enregistre la démo « Forêt d'émeraude » (composition originale, synthé du jeu) en WAV : pour essayer l'outil sans MP3.
 `node outils/partitions/essais/rendre_foret.js 8765 /tmp/rythme/foret.wav` (serveur lancé à la racine).

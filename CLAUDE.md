@@ -23,12 +23,12 @@ Mémoire commune : `kiki-cerveau/projets/jeu-rythme/` (`CONTEXTE.md`, `CHANTIERS
 | `jeu/equipe.js` | `EQUIPE`, marche pré-dessinée (`preparerEquipe`), `dessinerEquipe` |
 | `jeu/menu.js` | Écrans, `lancer`, plein écran, geste retour, pause et décompte 3-2-1, records, écran de fin (`terminer`), niveaux en ligne, mot de passe, cache des musiques, réglages du menu |
 | `jeu/essai.js` | **Page de test des partitions** (`index.html?test`, ou `atelier-partitions.html`) : boutons « Trop dur ici » / « On ne sent pas la musique » pendant la partie (marques gardées sur le téléphone, clé `rythme-marques`), « Copier les marques », « Regarder » (le jeu joue tout seul avec la musique), difficulté « Ancienne ». Sans `?test`, ne fait rien |
-| `jeu/reaction.js` | **Le chant réagit** : note ratée = la mélodie s'éteint (filtres qui suivent en direct la note la plus forte), réussite suivante = elle revient. Éteint par défaut (`reagir`), allumé par l'essai et, à l'accueil, pour les morceaux de `MELODIE` |
+| `jeu/reaction.js` | **Le chant réagit** : note ratée = la mélodie s'éteint (filtres qui suivent en direct la note la plus forte), réussite suivante = elle revient. Éteint par défaut (`reagir`), allumé par l'essai et, à l'accueil, pour les morceaux de `REAGIT` (là où il suit bien le chant) |
 | `jeu/duel.js` + `essai.html` | **Essai à l'aveugle** (`index.html?test&duel`) : Zelda's Theme en 3 partitions (Soleil, Lune, Étoile, ordre tiré au sort par téléphone, clé `rythme-duel-2` : 2e essai). 1er essai (22/12) : jouer la mélodie seule 5/5, mélodie coupée par la harpe 3/5, générateur du 20/12 2/5, tout trop facile. 2e essai : mélodie avec plus de flèches et de doubles 5/5, avec la harpe à l'autre pouce 4/5, les deux 4/5, difficulté « bien » partout, note de 1 à 5, « Copier mon avis ». Lit `niveaux/essai-theme-zelda.json` (hors catalogue) |
 | `jeu/boucle.js` | Boucle de jeu (`boucle`), surveillance de la fluidité (`surveiller`, `cale60`), démarrage (chargé en dernier) |
 | `niveaux/index.json` | Catalogue + chiffrement (sel, témoin). Généré par `outils/chiffrer.py`, ne pas éditer à la main. `notes` = combo maximal du Normal (une tenue compte double) ; `modes` = `{facile: {notes, niveau}, …}` (combo et note de difficulté 1-10 de chaque mode) |
 | `niveaux/<id>.json` | Un niveau : tempo, décalages, partition |
-| `niveaux/melodie-<id>.json` | Partitions écrites à partir de la mélodie (`outils/partitions/meneur.py --jeu`), jouées par l'accueil (`MELODIE` dans `jeu/vif.js`) à la place de l'analyse sur place. Zelda's Theme seulement pour l'instant ; monter le `?v=` dans `vif.js` si le fichier change |
+| `niveaux/melodie-<id>.json` | Partitions écrites à partir de la mélodie (`outils/partitions/meneur.py --jeu`), jouées par l'accueil (`MELODIE` dans `jeu/vif.js`) à la place de l'analyse sur place. Zelda's Theme et Hyrule Field (à partir d'un MIDI) ; monter le `?v=` dans `vif.js` si le fichier change |
 | `musiques/<id>.bin` | Musique, MP3 128 kbit/s **chiffré** (AES-256-GCM) |
 | `persos/poupee.js` | **Le moule des personnages** : squelette, mannequin (tête, visage, bras, jambes), pinceau (ombrage), animations. Commun à tous = le style unique |
 | `persos/pieces.js` | Pièces : coiffures, coiffes, tenues, armes, boucliers |
@@ -105,6 +105,9 @@ Kiki envoie 2-3 croquis/images + une description. Claude :
 10. À chaque passe : partie simulée à 100 % Critical sans erreur, monter le `?v=` des fichiers `persos/` dans `index.html` et `atelier.html`, pousser sur `main`, envoyer l'image côte à côte (+ gros plan du détail).
 - Pièces réutilisables : `coiffures.raie`, `coiffes.bonnet`, `tenues.tunique`, `armes.image`, `boucliers.image`, bras avec gant ; princesse : `coiffures.longs`, `coiffes.diademe`, `tenues.robe`, `armes.rapiere` ; options du moule : `oreilleLoin`, `bras.main`, `taille`, `os`, `corps`, `bras.manche`, `tete`, `yeuxTaille`, `joues`, `nez`, `pupilles`, `bouche`, `couleurBouche`, `taillePieds`.
 - Colosse (`colosse`), princesse des eaux (`princesse-eaux`) : looks **validés par Kiki** (« parfait »), ne pas y toucher sans demande. Toutes leurs passes : PERSOS-HISTORIQUE.md.
+
+## Ajouter un morceau avec un MIDI (22/12, méthode en cours de validation)
+Kiki aime jouer la **mélodie** (5/5 à l'aveugle). Avec un MIDI de la même musique que le MP3, on a les notes exactes : voir « Avec un MIDI » dans `outils/partitions/LISEZMOI.md`. Le MIDI ne va **jamais** dans le dépôt (`.gitignore` le bloque), ni les hauteurs des notes. Sans MIDI : méthode du 17/11 ci-dessous.
 
 ## Ajouter un morceau (atelier de partitions, 17/11)
 Kiki envoie le MP3 + le mot de passe. Tout est dans `outils/partitions/LISEZMOI.md` ; en bref (une session) :
