@@ -76,6 +76,15 @@ Fichiers : `audio.py` (écoute), `grille.py` (tempo), `sections.py`, `composer.p
 | Hyrule Field Main Theme (144 bpm) | 2 · 140 | 4 · 307 | 6 · 492 |
 (note de 1 à 10 · combo maximal). Ancienne partition de GFF, faite à la main : 185 (sert de référence au Normal).
 
+## Essai du 22/12 : écrire à partir des notes (`voix.py`, `meneur.py`)
+Autre méthode, en attente de l'avis de Kiki (essai à l'aveugle, `essai.html`). `voix.py` retrouve le chant et la harpe note par note (hauteur, début, fin) ; `meneur.py` en tire deux partitions :
+- **chant** : on joue la flûte (note longue = tenue) ; **dialogue** : la flûte, et la harpe répond quand la flûte tient sa note.
+- Même phrase musicale = mêmes gestes (aucun hasard) ; une phrase qui commence comme une autre commence sur les mêmes pistes ; saut du chant d'au moins 5 demi-tons = glissé dans le sens du saut ; fin de phrase = tenue ; nouvelle partie = double.
+- Calage repris de la partition de novembre du morceau (`caler`), donc le même `RETARD`.
+`python outils/partitions/meneur.py <son .npy ou MP3> niveaux/theme-zelda.json [--ecrire niveaux/essai-theme-zelda.json --actuelle <partitions de partition-vive.js>]` affiche les phrases, les gestes et les soucis de confort.
+Le fichier écrit ne contient jamais les hauteurs des notes (dépôt public : pas de musique en clair).
+**Limite (essayé le 22/12)** : le chant est retrouvé presque sans faute sur Zelda's Theme (flûte seule, bien plus forte que la harpe), mais PAS sur Title, Boss Battle ni Hyrule Field (la ligne saute d'un instrument ou d'une octave à l'autre, 50 à 110 soucis de confort). Pour eux il faudra séparer les instruments ou partir d'un MIDI.
+
 ## Morceau d'essai sans musique protégée
 `essais/rendre_foret.js` enregistre la démo « Forêt d'émeraude » (composition originale, synthé du jeu) en WAV : pour essayer l'outil sans MP3.
 `node outils/partitions/essais/rendre_foret.js 8765 /tmp/rythme/foret.wav` (serveur lancé à la racine).

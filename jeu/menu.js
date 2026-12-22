@@ -14,7 +14,7 @@ function lancer() {
     else {
       events = []; evi = 0;
       source = actx.createBufferSource(); source.buffer = niveau.buffer;
-      source.connect(bus);
+      source.connect(sortieMusique());
       if (niveau.labo) source.start(t0 + niveau.avance, niveau.offset, niveau.extrait);
       else source.start(t0 + niveau.avance);
     }
