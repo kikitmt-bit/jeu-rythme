@@ -77,11 +77,14 @@ Fichiers : `audio.py` (écoute), `grille.py` (tempo), `sections.py`, `composer.p
 (note de 1 à 10 · combo maximal). Ancienne partition de GFF, faite à la main : 185 (sert de référence au Normal).
 
 ## Essai du 22/12 : écrire à partir des notes (`voix.py`, `meneur.py`)
-Autre méthode, en attente de l'avis de Kiki (essai à l'aveugle, `essai.html`). `voix.py` retrouve le chant et la harpe note par note (hauteur, début, fin) ; `meneur.py` en tire deux partitions :
-- **chant** : on joue la flûte (note longue = tenue) ; **dialogue** : la flûte, et la harpe répond quand la flûte tient sa note.
+**Avis de Kiki au 1er essai (22/12, à l'aveugle)** : `chant` 5/5, `dialogue` (la harpe répond, les notes longues du chant n'étaient plus tenues) 3/5, générateur du 20/12 2/5 ; les trois « trop faciles », aucune note ratée. Donc : **jouer la mélodie, et ajouter la difficulté sans toucher à ses gestes**. 2e essai (`essai.html`) : `voix.py` retrouve le chant et la harpe note par note (hauteur, début, fin) ; `meneur.py` en tire les partitions (`STYLES`) :
+- **chant** : on joue la flûte (note longue = tenue) ; la référence.
+- **fleches** : mêmes notes, mais certaines tapes deviennent des flèches en diagonale (petits sauts, 3-4 demi-tons), et les deux pouces jouent ensemble aux débuts de phrase et aux sommets.
+- **mains** : les gestes de `chant` exactement, et l'autre pouce joue chaque note de la harpe sur les pistes du dessous (`"b": 1` : la rater n'éteint pas le chant).
+- **tout** : les deux.
 - Même phrase musicale = mêmes gestes (aucun hasard) ; une phrase qui commence comme une autre commence sur les mêmes pistes ; saut du chant d'au moins 5 demi-tons = glissé dans le sens du saut ; fin de phrase = tenue ; nouvelle partie = double.
 - Calage repris de la partition de novembre du morceau (`caler`), donc le même `RETARD`.
-`python outils/partitions/meneur.py <son .npy ou MP3> niveaux/theme-zelda.json [--ecrire niveaux/essai-theme-zelda.json --actuelle <partitions de partition-vive.js>]` affiche les phrases, les gestes et les soucis de confort.
+`python outils/partitions/meneur.py <son .npy ou MP3> niveaux/theme-zelda.json [--ecrire niveaux/essai-theme-zelda.json]` affiche les phrases, les gestes et les soucis de confort.
 Le fichier écrit ne contient jamais les hauteurs des notes (dépôt public : pas de musique en clair).
 **Limite (essayé le 22/12)** : le chant est retrouvé presque sans faute sur Zelda's Theme (flûte seule, bien plus forte que la harpe), mais PAS sur Title, Boss Battle ni Hyrule Field (la ligne saute d'un instrument ou d'une octave à l'autre, 50 à 110 soucis de confort). Pour eux il faudra séparer les instruments ou partir d'un MIDI.
 

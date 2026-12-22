@@ -2,15 +2,15 @@
    Essai à l'aveugle (index.html?test&duel, ou essai.html) : le même morceau, trois partitions, sans dire laquelle est laquelle.
    Kiki joue les trois, note chacune, puis « Copier mon avis » → il colle le texte dans la conversation avec Claude.
    Les partitions viennent de niveaux/essai-theme-zelda.json (outils/partitions/meneur.py). L'ordre est tiré au sort
-   une fois par téléphone et gardé (clé « rythme-duel ») ; les vrais noms s'affichent quand les trois sont notées.
+   une fois par téléphone et gardé (clé « rythme-duel-2 » : 2e essai ; le 1er, le 22/12, a gardé « chant » 5/5) ; les vrais noms s'affichent quand les trois sont notées.
    Sans ?test&duel, ce fichier ne fait rien.
    ============================================================ */
 "use strict";
 const duel = TEST && new URLSearchParams(location.search).has('duel');
 if (duel) {
-  const ID = 'theme-zelda', EXTRAIT = 27.2, CLE_DUEL = 'rythme-duel';
+  const ID = 'theme-zelda', EXTRAIT = 27.2, CLE_DUEL = 'rythme-duel-2';
   const CARTES = [['Soleil', '#ffc94a', '#7a3a12'], ['Lune', '#a9c4ff', '#28357a'], ['Étoile', '#f3a6e6', '#5b2468']];
-  const NOMS = {actuelle: 'la version en ligne depuis le 20 décembre', chant: 'le chant seul (tu joues la flûte)', dialogue: 'le chant et la harpe qui lui répond'};
+  const NOMS = {fleches: 'la flûte, avec plus de flèches et de doubles', mains: 'la flûte, et la harpe avec ton autre pouce', tout: 'la harpe avec ton autre pouce, et plus de flèches'};
   const DURETE = ['Trop facile', 'Bien', 'Trop dur'];
   let memo = {};
   try { memo = JSON.parse(localStorage.getItem(CLE_DUEL) || '{}') || {}; } catch (e) {}
@@ -43,7 +43,7 @@ if (duel) {
     #duel footer{display:flex;flex-wrap:wrap;align-items:center;gap:.6em 1em} #duel label{display:inline-flex;align-items:center;gap:.4em;min-height:44px}
     #duel input{width:1.3em;height:1.3em;accent-color:#ffde81}
   </style>
-  <header><h2>Laquelle te donne l'impression de jouer la musique ?</h2><output aria-live="polite">Zelda's Theme, trois partitions différentes. Joue les trois, puis donne ton avis.</output></header>
+  <header><h2>Laquelle te donne l'impression de jouer la musique ?</h2><output aria-live="polite">2e essai : ta partition préférée, rendue plus difficile de trois façons. Joue les trois, puis donne ton avis.</output></header>
   <section>${CARTES.map(([nom, c], i) => `<article style="--c:${c}">
     <button class="jouer" data-i="${i}">▶ ${nom}</button>
     <small>Je joue la musique (5 = à fond)</small>
@@ -83,6 +83,7 @@ if (duel) {
       if (n.e !== undefined) o.end = n.e + essai.avance;
       if (n.d) o.dir = n.d;
       if (n.p !== undefined) o.paire = n.p;
+      if (n.b) o.harpe = true;
       return o;
     });
   }
@@ -93,7 +94,7 @@ if (duel) {
     try {
       dire('Chargement…');
       if (!essai) {
-        const r = await fetch('niveaux/essai-theme-zelda.json?v=1');
+        const r = await fetch('niveaux/essai-theme-zelda.json?v=2');
         if (!r.ok) throw Error('Partitions introuvables. Vérifie ta connexion.');
         essai = await r.json();
       }
@@ -114,7 +115,20 @@ if (duel) {
     } catch (e) { afficher('accueil'); dire(e.message); }
     finally { occupe = false; }
   }
-  ecouter('fin', gagne => { if (niveau.variant && !robot) noterAvis(dernier, {score, rates: comptes.MISS, fini: gagne}); });
+  // précision du joueur, en ms, par geste : [avance (-) ou retard (+) habituel, écart moyen]
+  function precision() {
+    const r = {}, ajoute = (quoi, e) => { if (e !== undefined) (r[quoi] = r[quoi] || []).push(e * 1000); };
+    for (const n of notes) {
+      ajoute(n.harpe ? 'harpe' : {tap: 'taper', hold: 'tenir', swipe: 'glisser'}[n.type], n.ecart);
+      ajoute('lacher', n.ecartFin);
+    }
+    for (const k in r) {
+      const l = r[k].sort((a, b) => a - b);
+      r[k] = [Math.round(l[l.length >> 1]), Math.round(l.reduce((s, x) => s + Math.abs(x), 0) / l.length)];
+    }
+    return r;
+  }
+  ecouter('fin', gagne => { if (niveau.variant && !robot) noterAvis(dernier, {score, rates: comptes.MISS, comptes: {...comptes}, precision: precision(), fini: gagne}); });
 
   page.addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -124,7 +138,7 @@ if (duel) {
     else if (b.dataset.d) noterAvis(+b.dataset.i, {durete: DURETE[b.dataset.d]});
   });
   $('duelCopier').onclick = async () => {
-    const texte = JSON.stringify({duel: ID, avis: memo.avis, ordre: memo.ordre, marques: marques.filter(m => m.version)});
+    const texte = JSON.stringify({duel: ID, essai: 2, avis: memo.avis, ordre: memo.ordre, decalage: reglages.decalage, marques: marques.filter(m => m.version)});
     try { await navigator.clipboard.writeText(texte); dire('Copié ! Colle-le dans la conversation avec Claude.'); }
     catch (e) { dire(texte); }
   };

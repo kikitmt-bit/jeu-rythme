@@ -5,6 +5,7 @@
    forte du médium-aigu (le chant), et on creuse cette note et ses harmoniques avec des filtres, qui la suivent.
    Rien à préparer ni à télécharger. Coûte une petite analyse toutes les 14 ms, seulement pendant que le chant est éteint.
    Mesuré sur Zelda's Theme (22/12) : chant -25 dB, harpe -1 à -5 dB, basse intacte. Filtres plus larges = harpe abîmée.
+   Une note de la harpe (n.harpe, 2e pouce) ne touche pas au chant.
    Éteint par défaut (reagir = false) : allumé par l'essai à l'aveugle (duel.js).
    ============================================================ */
 "use strict";
@@ -52,8 +53,8 @@ function boucleChant() {
   if (t - r.vu > 13) { r.vu = t; suivreChant(r); }
   requestAnimationFrame(boucleChant);
 }
-ecouter('note', j => {
-  if (!reaction || (j === 'MISS') === reaction.tu) return;
+ecouter('note', (j, n) => {
+  if (!reaction || n.harpe || (j === 'MISS') === reaction.tu) return;
   eteindreChant(reaction, j === 'MISS');
   boucleChant();
 });

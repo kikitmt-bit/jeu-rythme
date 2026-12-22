@@ -1,14 +1,18 @@
-"""Atelier de partitions, essai du 22/12 : une partition écrite À PARTIR DES NOTES du morceau (voix.py), pas de ses « frappes ».
+"""Atelier de partitions : une partition écrite À PARTIR DES NOTES du morceau (voix.py), pas de ses « frappes ».
 
 Trois idées, demandées par l'audit du 22/12 :
-  1. on suit un MENEUR (le chant ; ou le chant, et la harpe qui lui répond quand il tient sa note) ;
+  1. on suit le CHANT ;
   2. même phrase musicale = mêmes gestes : la partition d'une phrase ne dépend QUE des notes de la phrase
      (aucun hasard, aucune place dans le morceau), donc une reprise se rejoue à l'identique ;
   3. chaque geste a un sens : note longue = tenue, grand saut du chant = glissé dans le sens du saut,
      début d'une nouvelle partie = double, piste = hauteur (la ligne monte, la note monte).
 
-Deux styles : « chant » (on joue la flûte) et « dialogue » (la flûte + la harpe).
-python outils/partitions/meneur.py <son> <niveau de référence> [--ecrire niveaux/essai-<id>.json --actuelle <partitions vives>]
+1er essai de Kiki (22/12) : « chant » 5/5, chant coupé de réponses de harpe 3/5, générateur du 20/12 2/5 ; les trois trop faciles.
+On garde donc la mélodie de « chant » et on ajoute de la difficulté sans la quitter (STYLES) :
+  fleches : les flèches suivent aussi les petits sauts, et les deux pouces ensemble aux débuts de phrase et aux sommets ;
+  mains   : un pouce joue le chant (mêmes gestes exactement), l'autre chaque note de la harpe, sur les pistes du dessous ;
+  tout    : les deux.
+python outils/partitions/meneur.py <son> <niveau de référence> [--ecrire niveaux/essai-<id>.json]
 """
 import json
 import sys
@@ -20,6 +24,9 @@ import confort
 import voix
 
 SAUT = 5          # demi-tons : à partir de là, le saut du chant devient un glissé
+PETIT_SAUT = 3    # … en diagonale à partir de là, avec les flèches en plus
+GRAND_SAUT = 7    # … et les deux pouces ensemble à partir de là, vers le haut
+STYLES = {'chant': (False, False), 'fleches': (True, False), 'mains': (False, True), 'tout': (True, True)}   # (flèches, harpe)
 MESURE = 3        # temps par mesure
 
 
@@ -80,18 +87,18 @@ def pistes(hauteurs, lo, hi, impose=()):
 
 
 def composer(chant, accomp, temps, style):
-    """La partition (format du jeu) dans le style « chant » ou « dialogue »."""
+    """La partition (format du jeu) dans un des STYLES."""
+    fleches, harpe = STYLES[style]
     notes, paire = [], 0
     ph = phrases(chant)
     connues = []                              # [(notes de la phrase, ses pistes)]
     for k, p in enumerate(ph):
-        lo = 1 if style == 'dialogue' else 0
         cle, impose = [(n['m'], n['d']) for n in p], ()
         for c, pl in connues:
             j = next((j for j, (x, y) in enumerate(zip(c, cle)) if x != y), min(len(c), len(cle)))
             if j > max(1, len(impose)):
                 impose = pl[:j]
-        L = pistes(tuple(n['m'] for n in p), lo, 3, impose)
+        L = pistes(tuple(n['m'] for n in p), 1 if harpe else 0, 3, impose)      # la piste du bas est à la harpe
         connues.append((cle, L))
         for i, (n, l) in enumerate(zip(p, L)):
             avant = p[i - 1] if i else None
@@ -101,46 +108,58 @@ def composer(chant, accomp, temps, style):
                 fin = n['e']
             saut = n['m'] - avant['m'] if avant else 0
             nouvelle_partie = i == 0 and (k == 0 or ph[k - 1][-1]['d'] >= 4)
-            g = {'y': 't', 't': n['t'], 'l': l}
+            g, deux = {'y': 't', 't': n['t'], 'l': l}, False
             if nouvelle_partie and n['d'] >= 1:
-                notes.append({**g, 'l': 0 if l > 1 else 3, 'p': paire})
-                g['p'] = paire
-                paire += 1
+                deux = True
             elif n['d'] >= 4 or (i == len(p) - 1 and n['d'] >= 2):          # fin de phrase : on tient
                 g.update(y='h', e=fin)
+                deux = fleches and not harpe and saut >= GRAND_SAUT
             elif abs(saut) >= SAUT and n['d'] >= 1:
                 g.update(y='s', d='u' if saut > 0 else 'd')
-            elif style == 'chant' and n['d'] >= 2:
+                deux = fleches and saut >= GRAND_SAUT
+            elif fleches and abs(saut) >= PETIT_SAUT and n['d'] >= 1:
+                g.update(y='s', d='ur' if saut > 0 else 'dr')
+            elif n['d'] >= 2:
                 g.update(y='h', e=fin)
+                deux = fleches and not harpe and i == 0
+            if deux:
+                g['p'] = paire
+                paire += 1
+                notes.append({**g, 'l': 0 if l > 1 else 3})
             notes.append(g)
-    notes.sort(key=lambda n: n['t'])
-    if style == 'dialogue':
-        notes = repondre(notes, accomp, temps)
+    notes.sort(key=lambda n: (n['t'], n['l']))
+    if harpe:
+        notes = deuxieme_main(notes, chant, accomp, temps)
     return finir(notes)
 
 
-def repondre(notes, accomp, temps):
-    """La harpe répond au chant : ses notes remplissent les moments où le chant tient, sur les pistes du bas,
-    dans l'ordre de leur hauteur. Pendant une tenue (un seul pouce libre), seulement une note par temps."""
-    out = list(notes)
-    fins = [n['t'] for n in notes] + [notes[-1]['t'] + 4 * temps]
-    for i, n in enumerate(notes):
-        a, b = n['t'], fins[i + 1]
-        if b - a < .8 * temps:
-            continue
-        ecart = .8 * temps if n['y'] == 'h' else .4 * temps
-        debut = max(ecart, .29 if n['y'] == 's' or 'p' in n else 0)
-        fin_libre = min(b - .4 * temps, n['e'] - .2) if n['y'] == 'h' else b - .4 * temps
-        arpege = [x for x in accomp if a + .1 < x['t'] <= b - .3 * temps]
-        if not arpege:
-            continue
-        # les pistes viennent de l'arpège entier (le même dessin partout), puis on ne garde que ce qui se joue bien
-        P = pistes(tuple(x['m'] for x in arpege), 0, 1 if len(arpege) < 3 else max(1, min(2, n['l'] - 1)))
-        dernier = a + debut - ecart
-        for x, l in zip(arpege, P):
-            if x['t'] - dernier >= ecart - .03 and x['t'] - a >= debut - .02 and x['t'] <= fin_libre + .02:
-                out.append({'y': 't', 't': x['t'], 'l': l})
-                dernier = x['t']
+def deuxieme_main(notes, chant, accomp, temps):
+    """L'autre pouce joue la harpe : chaque note de harpe sous une note longue du chant, sur les pistes du dessous,
+    dans l'ordre des hauteurs. Celle qui tombe quand on lâche une tenue est jouée par le lâcher.
+    Le même passage du chant garde la même harpe, même si l'écoute en a manqué une note à la reprise."""
+    out, connus, passe = list(notes), {}, ()
+    gestes = {round(n['t'], 4): n for n in notes if n['l']}         # (d'une double, la note du haut)
+    for p in phrases(chant):
+        passe = ()
+        for n in p:
+            passe += ((n['m'], n['d']),)
+            if n['d'] < 1:
+                continue
+            g, long = gestes[round(n['t'], 4)], n['d'] * temps
+            ici = [(x['t'] - n['t'], x['m']) for x in accomp if .3 * temps < x['t'] - n['t'] < long - .35 * temps]
+            for s, m in connus.setdefault(passe, ici):
+                if all(abs(s - r) > .25 * temps for r, _ in ici):
+                    ici.append((s, m))
+            ici.sort()
+            if not ici:
+                continue
+            haut = min(1 if len(ici) < 4 else 2, g['l'] - 1)
+            dernier = 0
+            for (s, _), l in zip(ici, pistes(tuple(m for _, m in ici), 0, haut)):
+                if s - dernier < .4 * temps or (g['y'] == 'h' and abs(n['t'] + s - g['e']) < .35 * temps):
+                    continue
+                out.append({'y': 't', 't': n['t'] + s, 'l': l, 'b': 1})     # b : 2e voix (la rater n'éteint pas le chant)
+                dernier = s
     return sorted(out, key=lambda n: n['t'])
 
 
@@ -172,45 +191,28 @@ def preparer(son, reference, temps):
 
 
 def memes_gestes(chant, notes):
-    """Contrôle : pour chaque phrase qui revient, les gestes sont-ils les mêmes ? Rend (reprises, identiques)."""
+    """Contrôle : pour chaque phrase qui revient, les gestes sont-ils les mêmes ? Rend (reprises, identiques).
+    (À partir de la 2e note : la 1re est une double au début d'une nouvelle partie.)"""
     ph, vus, n_rep, n_ok = phrases(chant), {}, 0, 0
     for p in ph:
         cle = tuple((n['m'], n['d']) for n in p[:-1]) + (p[-1]['m'],)
-        a, b = p[0]['t'] - .02, p[-1]['t'] + .02
-        g = [(n['y'], n['l'], n.get('d')) for n in notes if a <= n['t'] <= b and 'p' not in n]
+        a, b = p[1]['t'] - .02, p[-1]['t'] + .02
+        g = [(n['y'], n['l'], n.get('d')) for n in notes if a <= n['t'] <= b]
         if cle in vus:
             n_rep += 1
-            n_ok += g[-len(vus[cle]):] == vus[cle] or g == vus[cle][-len(g):]
+            n_ok += g == vus[cle]
         else:
             vus[cle] = g
     return n_rep, n_ok
 
 
-def ecrire(chemin, chemin_ref, ref, versions, actuelle):
-    """Le fichier de l'essai à l'aveugle (jeu/duel.js). actuelle = partitions rendues par jeu/partition-vive.js.
-    Ses notes sont recalées comme les autres : on compare les partitions, pas le calage."""
-    noms = {'tap': 't', 'hold': 'h', 'swipe': 's'}
-    vive = []
-    for n in json.load(open(actuelle, encoding='utf8'))['charts']['normal']:
-        o = {'y': noms[n['type']], 't': n['t'], 'l': n['lane']}
-        if 'end' in n:
-            o['e'] = n['end']
-        if 'dir' in n:
-            o['d'] = n['dir']
-        if 'paire' in n:
-            o['p'] = n['paire']
-        vive.append(o)
-    d = caler(vive, ref['partitions']['normal'])
-    for n in vive:
-        n['t'] -= d
-        if 'e' in n:
-            n['e'] -= d
-    versions = {'actuelle': finir(vive), **versions}
+def ecrire(chemin, ref, versions):
+    """Le fichier de l'essai à l'aveugle (jeu/duel.js)."""
     tout = {'id': ref['id'], 'bpm': ref['bpm'], 'avance': 2, 'grille': versions['chant'][0]['t'], 'fin': ref['fin'], 'versions': versions}
     with open(chemin, 'w', encoding='utf8', newline='\n') as f:
         corps = json.dumps(tout, ensure_ascii=False, separators=(',', ':'))
         f.write(corps.replace('{"y"', '\n{"y"') + '\n')
-    print(f'\nécrit : {chemin} (version actuelle recalée de {-d * 1000:.0f} ms)', {k: len(v) for k, v in versions.items()})
+    print(f'\nécrit : {chemin}', {k: len(v) for k, v in versions.items()})
 
 
 if __name__ == '__main__':
@@ -221,16 +223,16 @@ if __name__ == '__main__':
     for p in phrases(chant):
         print(f"{p[0]['t']:6.2f}", ' '.join(f"{n['m']}({n['d']:g})" for n in p))
     versions = {}
-    for style in ('chant', 'dialogue'):
+    for style in STYLES:
         v = composer(chant, harpe, temps, style)
-        r = confort.verifier(v, 'normal')
+        r = confort.verifier(v, 'expert' if STYLES[style][1] else 'normal')
         print('\n==', style, {k: x for k, x in r['stats'].items()}, 'reprises/identiques', memes_gestes(chant, v))
         for s in r['soucis']:
             print('   souci', s)
         versions[style] = v
-        ligne = lambda n: {'t': '●', 'h': '▬', 's': '➜'}[n['y']] + str(n['l']) + (n.get('d') or '') + ('²' if 'p' in n else '')
+        ligne = lambda n: {'t': '●', 'h': '▬', 's': '➜'}[n['y']] + str(n['l']) + (n.get('d') or '') + ('²' if 'p' in n else '') + ('♪' if 'b' in n else '')
         for p in phrases(chant):
             a, b = p[0]['t'] - .1, p[-1]['t'] + p[-1]['d'] * temps - .1
             print(f'{a:6.2f}', ' '.join(ligne(n) for n in v if a <= n['t'] < b))
     if '--ecrire' in sys.argv:
-        ecrire(sys.argv[sys.argv.index('--ecrire') + 1], sys.argv[2], ref, versions, sys.argv[sys.argv.index('--actuelle') + 1])
+        ecrire(sys.argv[sys.argv.index('--ecrire') + 1], ref, versions)

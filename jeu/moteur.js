@@ -97,6 +97,7 @@ const juger = dt => { dt = Math.abs(dt); return dt <= W_CRIT ? 'CRITICAL' : dt <
 function appui(id, tm, x, y) {
   const n = candidate(tm);
   if (!n) { gestes.set(id, {vide: true}); return; }
+  n.ecart = tm - n.t;   // avance (-) ou retard (+) du doigt, lu par l'essai à l'aveugle
   if (n.type === 'tap') { n.fait = true; noter(juger(tm - n.t), n); gestes.set(id, {vide: true}); }
   else if (n.type === 'hold') { n.tete = true; n.tenu = true; noter(juger(tm - n.t), n); gestes.set(id, {note: n, sorte: 'hold'}); }
   else { n.geste = true; gestes.set(id, {note: n, sorte: 'swipe', x, y, tm, age: performance.now()}); }
@@ -118,7 +119,7 @@ function lache(id, tm) {
   const ge = gestes.get(id); gestes.delete(id);
   if (!ge || ge.vide) return;
   const n = ge.note;
-  if (ge.sorte === 'hold' && n.tenu && !n.queue) { n.tenu = false; n.queue = true; n.fait = true; noter(juger(tm - n.end) || 'MISS', n); }
+  if (ge.sorte === 'hold' && n.tenu && !n.queue) { n.tenu = false; n.queue = true; n.fait = true; n.ecartFin = tm - n.end; noter(juger(n.ecartFin) || 'MISS', n); }
   if (ge.sorte === 'swipe' && !n.fait) { n.fait = true; noter('MISS', n); }
 }
 
