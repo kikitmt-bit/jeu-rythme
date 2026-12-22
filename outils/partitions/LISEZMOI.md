@@ -82,9 +82,12 @@ Fichiers : `audio.py` (écoute), `grille.py` (tempo), `sections.py`, `composer.p
 - **fleches** : mêmes notes, mais certaines tapes deviennent des flèches en diagonale (petits sauts, 3-4 demi-tons), et les deux pouces jouent ensemble aux débuts de phrase et aux sommets.
 - **mains** : les gestes de `chant` exactement, et l'autre pouce joue chaque note de la harpe sur les pistes du dessous (`"b": 1` : la rater n'éteint pas le chant).
 - **tout** : les deux.
+
+**Avis de Kiki au 2e essai (22/12, à l'aveugle)** : `fleches` 5/5 (« ma préférée, on a vraiment l'impression de jouer la musique »), `mains` 4/5, `tout` 4/5 ; difficulté « bien » pour les trois (`fleches` : « bien, voire trop facile, normal pour une musique calme »). D'où les difficultés du jeu (`MODES`) : Facile = `chant`, Normal = `fleches`, Expert = `tout`.
+Règles :
 - Même phrase musicale = mêmes gestes (aucun hasard) ; une phrase qui commence comme une autre commence sur les mêmes pistes ; saut du chant d'au moins 5 demi-tons = glissé dans le sens du saut ; fin de phrase = tenue ; nouvelle partie = double.
 - Calage repris de la partition de novembre du morceau (`caler`), donc le même `RETARD`.
-`python outils/partitions/meneur.py <son .npy ou MP3> niveaux/theme-zelda.json [--ecrire niveaux/essai-theme-zelda.json]` affiche les phrases, les gestes et les soucis de confort.
+`python outils/partitions/meneur.py <son .npy ou MP3> niveaux/theme-zelda.json [--ecrire niveaux/essai-theme-zelda.json] [--jeu niveaux/melodie-theme-zelda.json]` affiche les phrases, les gestes et les soucis de confort.
 Le fichier écrit ne contient jamais les hauteurs des notes (dépôt public : pas de musique en clair).
 **Limite (essayé le 22/12)** : le chant est retrouvé presque sans faute sur Zelda's Theme (flûte seule, bien plus forte que la harpe), mais PAS sur Title, Boss Battle ni Hyrule Field (la ligne saute d'un instrument ou d'une octave à l'autre, 50 à 110 soucis de confort). Pour eux il faudra séparer les instruments ou partir d'un MIDI.
 

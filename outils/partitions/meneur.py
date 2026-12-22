@@ -12,7 +12,8 @@ On garde donc la mélodie de « chant » et on ajoute de la difficulté sans la 
   fleches : les flèches suivent aussi les petits sauts, et les deux pouces ensemble aux débuts de phrase et aux sommets ;
   mains   : un pouce joue le chant (mêmes gestes exactement), l'autre chaque note de la harpe, sur les pistes du dessous ;
   tout    : les deux.
-python outils/partitions/meneur.py <son> <niveau de référence> [--ecrire niveaux/essai-<id>.json]
+2e essai (22/12) : « fleches » 5/5, « mains » 4/5, « tout » 4/5, difficulté « bien » pour les trois. D'où MODES, joué par l'accueil.
+python outils/partitions/meneur.py <son> <niveau de référence> [--ecrire niveaux/essai-<id>.json] [--jeu niveaux/melodie-<id>.json]
 """
 import json
 import sys
@@ -28,6 +29,8 @@ PETIT_SAUT = 3    # … en diagonale à partir de là, avec les flèches en plus
 GRAND_SAUT = 7    # … et les deux pouces ensemble à partir de là, vers le haut
 STYLES = {'chant': (False, False), 'fleches': (True, False), 'mains': (False, True), 'tout': (True, True)}   # (flèches, harpe)
 MESURE = 3        # temps par mesure
+
+MODES = {'facile': 'chant', 'normal': 'fleches', 'expert': 'tout'}      # les difficultés du jeu, d'après ses avis
 
 
 def caler(notes, reference):
@@ -209,10 +212,15 @@ def memes_gestes(chant, notes):
 def ecrire(chemin, ref, versions):
     """Le fichier de l'essai à l'aveugle (jeu/duel.js)."""
     tout = {'id': ref['id'], 'bpm': ref['bpm'], 'avance': 2, 'grille': versions['chant'][0]['t'], 'fin': ref['fin'], 'versions': versions}
+    enregistrer(chemin, tout)
+    print(f'\nécrit : {chemin}', {k: len(v) for k, v in versions.items()})
+
+
+def enregistrer(chemin, tout):
+    """Une note par ligne."""
     with open(chemin, 'w', encoding='utf8', newline='\n') as f:
         corps = json.dumps(tout, ensure_ascii=False, separators=(',', ':'))
         f.write(corps.replace('{"y"', '\n{"y"') + '\n')
-    print(f'\nécrit : {chemin}', {k: len(v) for k, v in versions.items()})
 
 
 if __name__ == '__main__':
@@ -236,3 +244,7 @@ if __name__ == '__main__':
             print(f'{a:6.2f}', ' '.join(ligne(n) for n in v if a <= n['t'] < b))
     if '--ecrire' in sys.argv:
         ecrire(sys.argv[sys.argv.index('--ecrire') + 1], ref, versions)
+    if '--jeu' in sys.argv:
+        chemin = sys.argv[sys.argv.index('--jeu') + 1]
+        enregistrer(chemin, {'id': ref['id'], 'bpm': ref['bpm'], 'partitions': {m: versions[s] for m, s in MODES.items()}})
+        print(f'écrit : {chemin}')

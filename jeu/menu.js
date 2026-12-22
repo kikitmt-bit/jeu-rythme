@@ -261,6 +261,15 @@ function construireMenu() {
   majRecords();
 }
 
+// des notes d'un fichier de niveau (voir moteur.js) aux notes du moteur, décalées du silence de départ
+const versMoteur = (liste, avance) => liste.map(n => {
+  const o = {type: {t: 'tap', h: 'hold', s: 'swipe'}[n.y], t: n.t + avance, lane: n.l};
+  if (n.e !== undefined) o.end = n.e + avance;
+  if (n.d) o.dir = n.d;
+  if (n.p !== undefined) o.paire = n.p;
+  if (n.b) o.harpe = true;   // 2e voix, à l'autre pouce : la rater n'éteint pas le chant (reaction.js)
+  return o;
+});
 // prépare un niveau en ligne : partition, puis musique (cache du téléphone, sinon téléchargement), déchiffrée
 async function preparer(nv) {
   if (!nv.mp3 || nv.pret) return true;
@@ -271,13 +280,7 @@ async function preparer(nv) {
     const d = nv.data;
     Object.assign(nv, {avance: d.avance, debut: d.avance + d.grille, temps: 60 / d.bpm, fin: d.avance + d.fin,
       // la partition de la difficulté choisie (ancien format : « notes » seul = normal)
-      notes: () => ((d.partitions && (d.partitions[modeJoue(nv)] || d.partitions.normal)) || d.notes).map(n => {
-        const o = {type: {t: 'tap', h: 'hold', s: 'swipe'}[n.y], t: n.t + d.avance, lane: n.l};
-        if (n.e !== undefined) o.end = n.e + d.avance;
-        if (n.d) o.dir = n.d;
-        if (n.p !== undefined) o.paire = n.p;
-        return o;
-      })});
+      notes: () => versMoteur((d.partitions && (d.partitions[modeJoue(nv)] || d.partitions.normal)) || d.notes, d.avance)});
   }
   await chargerDecor(nv.id);
   if (AUTO) { nv.pret = true; return true; }

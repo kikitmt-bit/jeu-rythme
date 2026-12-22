@@ -70,6 +70,16 @@ if(vif){
       cacheV.set(buffer,data);return data;
     }finally{worker.terminate();}
   }
+  // Partitions écrites à partir de la mélodie (outils/partitions/meneur.py), choisies par Kiki à l'aveugle le 22/12.
+  // Les autres morceaux sont analysés sur place (generer).
+  const MELODIE={'theme-zelda':'niveaux/melodie-theme-zelda.json?v=1'};
+  async function melodie(nv){
+    const r=await fetch(MELODIE[nv.id]);
+    if(!r.ok)throw Error('Partition introuvable. Vérifie ta connexion.');
+    const d=await r.json(),charts={};
+    for(const m in d.partitions)charts[m]=versMoteur(d.partitions[m],0);
+    return {charts,beat:60/d.bpm};
+  }
   async function jouerV(nv,file){
     if(busy)return;
     initAudio();actx.resume();
@@ -83,8 +93,9 @@ if(vif){
         status.textContent='Chargement de la musique…';
         await preparer(nv);
       }
-      status.textContent='Création des trois partitions…';
-      const {charts,beat}=await generer(nv.buffer);
+      const ecrite=!!MELODIE[nv.id];
+      status.textContent=ecrite?'Chargement de la partition…':'Création des trois partitions…';
+      const {charts,beat}=await(ecrite?melodie(nv):generer(nv.buffer));
       const chart=charts[difficulte],avance=2;
       if(!chart.length)throw Error('Aucun geste détecté.');
       const notesV=chart.map(n=>({...n,t:n.t+avance,...(n.end?{end:n.end+avance}:{})}));
@@ -93,6 +104,7 @@ if(vif){
         avance,debut:notesV[0].t,temps:beat,fin:avance+nv.buffer.duration+.4,
         labo:true,offset:0,extrait:nv.buffer.duration,notes:()=>notesV};
       robot=$('voirV').checked;
+      reagir=ecrite&&!robot;   // une note ratée éteint la mélodie, comme dans l'essai
       status.textContent=nv.nom+' · '+MODES[difficulte];
       lancer();
     }catch(e){afficher('accueil');status.textContent=file?'Audio illisible ou trop court. Essaie un autre fichier.':e.message;}

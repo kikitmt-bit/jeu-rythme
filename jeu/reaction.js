@@ -6,7 +6,7 @@
    Rien à préparer ni à télécharger. Coûte une petite analyse toutes les 14 ms, seulement pendant que le chant est éteint.
    Mesuré sur Zelda's Theme (22/12) : chant -25 dB, harpe -1 à -5 dB, basse intacte. Filtres plus larges = harpe abîmée.
    Une note de la harpe (n.harpe, 2e pouce) ne touche pas au chant.
-   Éteint par défaut (reagir = false) : allumé par l'essai à l'aveugle (duel.js).
+   Éteint par défaut (reagir = false) : allumé par l'essai à l'aveugle (duel.js) et par l'accueil pour les partitions de mélodie (vif.js).
    ============================================================ */
 "use strict";
 let reagir = false, reaction = null;

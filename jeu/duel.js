@@ -78,14 +78,7 @@ if (duel) {
 
   // les notes au format du moteur, jusqu'à la fin du passage joué
   function notesDe(version, fin) {
-    return essai.versions[version].filter(n => n.t < fin && !(n.e > fin)).map(n => {
-      const o = {type: {t: 'tap', h: 'hold', s: 'swipe'}[n.y], t: n.t + essai.avance, lane: n.l};
-      if (n.e !== undefined) o.end = n.e + essai.avance;
-      if (n.d) o.dir = n.d;
-      if (n.p !== undefined) o.paire = n.p;
-      if (n.b) o.harpe = true;
-      return o;
-    });
+    return versMoteur(essai.versions[version].filter(n => n.t < fin && !(n.e > fin)), essai.avance);
   }
   async function jouerDuel(i) {
     if (occupe) return;
